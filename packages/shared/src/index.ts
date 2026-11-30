@@ -6,5 +6,6 @@ export * from './inventory';
 export * from './promotions';
 export * from './orders';
 export * from './payments';
+export * from './reports';
 export * from './users/users.schema';
 export type * from './db';

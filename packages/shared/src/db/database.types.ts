@@ -908,6 +908,55 @@ export type Database = {
         };
         Returns: string;
       };
+      report_ingredient_consumption: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          consumed_cost_cents: number;
+          consumed_quantity: number;
+          ingredient_id: string;
+          name: string;
+          unit: Database['public']['Enums']['ingredient_unit'];
+          waste_cost_cents: number;
+          waste_quantity: number;
+        }[];
+      };
+      report_inventory_value: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avg_unit_cost: string;
+          below_min: boolean;
+          ingredient_id: string;
+          min_quantity: number;
+          name: string;
+          stock: number;
+          unit: Database['public']['Enums']['ingredient_unit'];
+          value_cents: number;
+        }[];
+      };
+      report_sales_by_day: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          avg_ticket_cents: number;
+          cancelled_count: number;
+          cancelled_total_cents: number;
+          day: string;
+          discount_cents: number;
+          orders_count: number;
+          subtotal_cents: number;
+          total_cents: number;
+        }[];
+      };
+      report_sales_by_product: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          discount_cents: number;
+          product_id: string;
+          product_name: string;
+          subtotal_cents: number;
+          total_cents: number;
+          units: number;
+        }[];
+      };
       set_product_recipe: { Args: { p_items: Json; p_product_id: string }; Returns: undefined };
       update_promotion: {
         Args: { p_changes: Json; p_id: string; p_product_ids?: string[] };

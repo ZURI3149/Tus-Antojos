@@ -20,11 +20,16 @@ describe('LoginPage', () => {
 
   it('muestra la imagen promocional y el logo con formato picture y estilos transparentes al layout', async () => {
     renderApp('/login', createFakeAuth());
-    const heroImg = await screen.findByAltText('Tus Antojos: Cada tucumana, un antojo irresistible');
+    const heroImg = await screen.findByAltText(
+      'Tus Antojos: Cada tucumana, un antojo irresistible',
+    );
     expect(heroImg).toHaveAttribute('src', '/login-tus-antojos.png');
     const heroPicture = heroImg.closest('picture');
     expect(heroPicture).not.toBeNull();
-    expect(heroPicture?.querySelector('source')).toHaveAttribute('srcset', '/login-tus-antojos.webp');
+    expect(heroPicture?.querySelector('source')).toHaveAttribute(
+      'srcset',
+      '/login-tus-antojos.webp',
+    );
     expect(heroPicture).toHaveClass('contents');
 
     const logoImg = screen.getByAltText('Tus Antojos - Tucumanas');

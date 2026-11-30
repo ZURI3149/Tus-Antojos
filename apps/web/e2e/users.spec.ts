@@ -37,7 +37,8 @@ test('admin crea un cajero que inicia sesión de inmediato, y luego lo desactiva
   const cajero = await other.newPage();
   await cajero.goto('/login');
   await login(cajero, email, PASSWORD);
-  await expect(cajero).toHaveURL(/\/caja$/);
+  // Un cajero nuevo no tiene turno: la caja lo lleva a abrirlo (SPEC-payments PA-01).
+  await expect(cajero).toHaveURL(/\/caja\/turno$/);
   await expect(cajero.getByText('Cajero E2E')).toBeVisible();
 
   // El admin lo desactiva; al recargar, el cajero ya no entra.

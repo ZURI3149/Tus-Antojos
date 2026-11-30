@@ -7,6 +7,7 @@ import { createFakeInventory, type FakeInventory } from './fake-inventory';
 import { createFakeOrders, type FakeOrders } from './fake-orders';
 import { createFakePayments, type FakePayments } from './fake-payments';
 import { createFakePromotions, type FakePromotions } from './fake-promotions';
+import { createFakeReports, type FakeReports } from './fake-reports';
 
 export function seedUsers(): User[] {
   return (Object.keys(TEST_USERS) as (keyof typeof TEST_USERS)[]).map((role) => ({
@@ -31,6 +32,7 @@ export function createFakeApi(
   promotions: FakePromotions = createFakePromotions(catalog),
   orders: FakeOrders = createFakeOrders(catalog, promotions),
   payments: FakePayments = createFakePayments(),
+  reports: FakeReports = createFakeReports(),
 ) {
   orders.linkPayments(payments);
   payments.linkOrders(orders);
@@ -112,6 +114,7 @@ export function createFakeApi(
     promotions,
     orders,
     payments,
+    reports,
     /** La próxima llamada falla con este error. */
     failNext(error: ApiError) {
       queue.push(error);

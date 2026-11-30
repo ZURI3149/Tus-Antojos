@@ -12,6 +12,7 @@ import { createSupabaseInventoryReader } from './features/inventory/reader';
 import { createSupabaseCashSessionsReader } from './features/payments/reader';
 import { createSupabaseOrdersReader } from './features/pos/reader';
 import { createSupabasePromotionsReader } from './features/promotions/reader';
+import { createSupabaseReportsReader } from './features/reports/reader';
 import { createApiClient } from './lib/api-client';
 import { openOfflineDb } from './lib/offline/db';
 import { createOutbox } from './lib/offline/outbox';
@@ -47,6 +48,7 @@ const services: AppServices = {
   promotions: createSupabasePromotionsReader(supabase),
   orders: createSupabaseOrdersReader(supabase),
   cashSessions: createSupabaseCashSessionsReader(supabase),
+  reports: createSupabaseReportsReader(supabase),
   outbox: createOutbox(offlineDb),
   snapshots: createSnapshotStore(offlineDb),
   printers: [

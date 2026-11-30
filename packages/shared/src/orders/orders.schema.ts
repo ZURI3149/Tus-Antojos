@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { IngredientUnit } from '../catalog/units';
+import type { Payment } from '../payments/payments.schema';
 
 export const ORDER_STATUSES = [
   'pendiente',
@@ -33,18 +34,40 @@ export const orderLineInputSchema = z.object({
 
 export type OrderLineInput = z.infer<typeof orderLineInputSchema>;
 
-export const createOrderSchema = z.object({
-  clientOrderId: z.guid({ error: 'ID de orden inválido' }),
-  items: z
-    .array(orderLineInputSchema, { error: 'El pedido debe incluir productos' })
-    .min(1, { error: 'El pedido debe tener al menos un producto' })
-    .max(50, { error: 'Máximo 50 líneas por pedido' }),
-  paymentMethod: z.enum(PAYMENT_METHODS, { error: 'Método de pago inválido' }),
-  createdOfflineAt: z.iso
-    .datetime({ offset: true, error: 'Fecha offline inválida' })
-    .refine(isIsoDatetimeNotInFuture, { error: 'La fecha offline no puede ser futura' })
-    .optional(),
-});
+export const createOrderSchema = z
+  .object({
+    clientOrderId: z.guid({ error: 'ID de orden inválido' }),
+    items: z
+      .array(orderLineInputSchema, { error: 'El pedido debe incluir productos' })
+      .min(1, { error: 'El pedido debe tener al menos un producto' })
+      .max(50, { error: 'Máximo 50 líneas por pedido' }),
+    paymentMethod: z.enum(PAYMENT_METHODS, { error: 'Método de pago inválido' }),
+    createdOfflineAt: z.iso
+      .datetime({ offset: true, error: 'Fecha offline inválida' })
+      .refine(isIsoDatetimeNotInFuture, { error: 'La fecha offline no puede ser futura' })
+      .optional(),
+    // Opcionales para que la cola offline v1 (sin estos campos) siga siendo válida (PA-D11).
+    cashReceivedCents: z
+      .number()
+      .int({ error: 'El monto recibido debe ser un número entero de centavos' })
+      .min(0, { error: 'El monto recibido no puede ser negativo' })
+      .max(100_000_000, { error: 'Monto demasiado grande' })
+      .optional(),
+    qrReference: z
+      .string()
+      .trim()
+      .min(4, { error: 'La referencia debe tener al menos 4 caracteres' })
+      .max(40, { error: 'Máximo 40 caracteres' })
+      .optional(),
+  })
+  .refine((o) => o.cashReceivedCents === undefined || o.paymentMethod === 'efectivo', {
+    error: 'Solo un pago en efectivo lleva el monto recibido',
+    path: ['cashReceivedCents'],
+  })
+  .refine((o) => o.qrReference === undefined || o.paymentMethod === 'qr', {
+    error: 'Solo un pago QR lleva referencia',
+    path: ['qrReference'],
+  });
 
 export type CreateOrderInput = z.input<typeof createOrderSchema>;
 export type CreateOrder = z.output<typeof createOrderSchema>;
@@ -95,6 +118,8 @@ export interface Order {
   createdAt: string;
   updatedAt: string;
   items?: OrderItem[];
+  /** Pago del pedido (módulo payments); null en pedidos sin pago. */
+  payment?: Payment | null;
 }
 
 export interface OrderEvent {

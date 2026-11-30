@@ -109,6 +109,56 @@ describe('createOrderSchema', () => {
     });
     expect(res.success).toBe(false);
   });
+
+  describe('pago (payments §4.1)', () => {
+    it('sigue aceptando un cuerpo sin los campos de pago (cola offline v1)', () => {
+      const parsed = createOrderSchema.parse(validOrder);
+      expect(parsed.cashReceivedCents).toBeUndefined();
+      expect(parsed.qrReference).toBeUndefined();
+    });
+
+    it('acepta lo recibido en efectivo', () => {
+      expect(createOrderSchema.parse({ ...validOrder, cashReceivedCents: 5_000 })).toMatchObject({
+        cashReceivedCents: 5_000,
+      });
+    });
+
+    it.each([-1, 10.5, 100_000_001])('rechaza lo recibido %s', (cashReceivedCents) => {
+      expect(createOrderSchema.safeParse({ ...validOrder, cashReceivedCents }).success).toBe(false);
+    });
+
+    it('rechaza lo recibido en un pago QR', () => {
+      const res = createOrderSchema.safeParse({
+        ...validOrder,
+        paymentMethod: 'qr',
+        cashReceivedCents: 5_000,
+      });
+      expect(res.error?.issues[0]).toMatchObject({
+        path: ['cashReceivedCents'],
+        message: 'Solo un pago en efectivo lleva el monto recibido',
+      });
+    });
+
+    it('acepta la referencia de un pago QR, sin espacios a los lados', () => {
+      expect(
+        createOrderSchema.parse({ ...validOrder, paymentMethod: 'qr', qrReference: ' AB12 ' }),
+      ).toMatchObject({ qrReference: 'AB12' });
+    });
+
+    it.each(['abc', 'x'.repeat(41)])('rechaza la referencia QR "%s"', (qrReference) => {
+      expect(
+        createOrderSchema.safeParse({ ...validOrder, paymentMethod: 'qr', qrReference }).success,
+      ).toBe(false);
+    });
+
+    it('rechaza una referencia QR en un pago en efectivo', () => {
+      const res = createOrderSchema.safeParse({ ...validOrder, qrReference: 'AB1234' });
+      expect(res.error?.issues[0]).toMatchObject({
+        path: ['qrReference'],
+        message: 'Solo un pago QR lleva referencia',
+      });
+    });
+  });
 });
 
 describe('advanceOrderStatusSchema', () => {

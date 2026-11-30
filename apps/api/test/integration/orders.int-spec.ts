@@ -197,6 +197,7 @@ describe('orders API contra Supabase local', () => {
         clientOrderId,
         items: [{ productId, quantity: 1 }],
         paymentMethod: 'qr',
+        qrReference: 'BNB-445566',
       };
 
       const first = await request(app.getHttpServer())

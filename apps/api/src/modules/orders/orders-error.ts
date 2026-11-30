@@ -2,9 +2,14 @@ import type { PostgrestError } from '@supabase/supabase-js';
 import { orderRuleMessage } from '@tus-antojos/shared';
 import { AppException } from '../../common/app-exception.js';
 import { mapRpcError } from '../../common/rpc-error.js';
+import { paymentRuleError } from '../payments/payments-error.js';
 
 export function ordersError(error: PostgrestError): AppException {
   const cause = { cause: error };
+
+  // Turno y pago (create_order): 409 NO_OPEN_SESSION, 422 CASH_INSUFFICIENT…
+  const payment = paymentRuleError(error);
+  if (payment) return payment;
 
   if (error.code === 'P0001') {
     if (error.message === 'ORDER_NOT_FOUND') {

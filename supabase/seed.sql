@@ -205,8 +205,9 @@ select public.create_promotion(
 
 -- =============================================================================
 -- Turnos de caja (spec payments §3.1): uno cerrado ayer con diferencia y uno
--- abierto hoy para el cajero de prueba. Se abre antes de los pedidos de ejemplo,
--- que quedan en él, y deja vender en línea a las pruebas de la API y las E2E.
+-- abierto hoy para el cajero de prueba y otro para el admin (PA-D1: el admin también
+-- necesita turno para vender). Se abren antes de los pedidos de ejemplo, que quedan
+-- en el del cajero, y dejan vender en línea a las pruebas de la API y las E2E.
 -- =============================================================================
 
 insert into public.cash_sessions (
@@ -234,6 +235,12 @@ select public.open_cash_session(
   '00000000-0000-4000-a000-000000000001'::uuid,
   10000,
   'Turno de ejemplo del seed'
+);
+
+select public.open_cash_session(
+  '00000000-0000-4000-a000-000000000003'::uuid,
+  0,
+  'Turno del admin (seed)'
 );
 
 -- =============================================================================

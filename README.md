@@ -84,13 +84,24 @@ Reglas de promociones:
 | Pantalla          | Qué se hace                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `/caja`           | Carrito con promociones aplicadas, cobro en efectivo (con cambio) o QR, e impresión del ticket                            |
+| `/caja/turno`     | Abrir el turno con el efectivo inicial, ver sus totales en vivo y cerrarlo contando la caja (arqueo)                      |
 | `/caja/pedidos`   | Pedidos del día: entregar, anular los propios, **Reimprimir** el ticket y la sección **Sin sincronizar** (cola offline)   |
 | `/caja/impresora` | Cómo imprimir en esta caja: navegador o impresora, papel de 80/58 mm, impresión automática, encabezado y ticket de prueba |
+
+**Turno de caja**: con conexión solo se vende dentro de un turno abierto, y cada cajero tiene el suyo (el admin también necesita uno para vender).
+
+1. En `/caja/turno`, **Abrir turno** con el efectivo que hay en la caja (atajos de Bs 0, 50, 100 y 200). Sin turno, `/caja` lleva a esta pantalla.
+2. Mientras está abierto se ven las ventas en efectivo y QR, los anulados y el **efectivo esperado** (inicial + ventas en efectivo no anuladas).
+3. Para cerrar, escribir el **efectivo contado**: se muestran el esperado y la **diferencia**. Si no cuadra, la nota es obligatoria. Al cerrar se imprime el resumen (con impresión automática) y se puede reimprimir.
+
+**Cobro QR**: el cliente escanea el QR impreso del banco que está en el mostrador. El cajero verifica el comprobante en el celular del cliente y escribe la **Referencia** (4 a 40 caracteres) antes de confirmar; el ticket la imprime. Sin conexión no se cobra con QR.
+
+**Turnos (administrador)**: `/admin/turnos` muestra los turnos abiertos y los cerrados del día elegido, con esperado, contado y diferencia, y aparte las **ventas sin turno** (ventas offline hechas sin un turno abierto). En el detalle de un turno abierto, el admin puede **cerrarlo** (p. ej. si el cajero lo olvidó) con un motivo, y queda registrado como quien lo cerró.
 
 **Sin conexión** (detalle en [READMEPWA.md](READMEPWA.md), sección 7):
 
 - Si ya se inició sesión, la caja abre sin red con el catálogo guardado ("Catálogo del dd/mm hh:mm") y el aviso **Modo sin conexión**.
-- Se cobra **solo en efectivo**. El pedido queda en la cola con número provisional `OFF-XXXX` y se imprime con "PENDIENTE DE SINCRONIZAR".
+- Se cobra **solo en efectivo**, aunque no haya un turno abierto. El pedido queda en la cola con número provisional `OFF-XXXX` y se imprime con "PENDIENTE DE SINCRONIZAR". Al sincronizarse entra en el turno que estaba abierto cuando se vendió (o en "ventas sin turno").
 - Al volver la red los pedidos se envían solos, sin duplicarse. Los que el servidor rechace quedan **por revisar** en `/caja/pedidos` para reintentarlos o descartarlos con un motivo.
 - Para probarlo en local hace falta el build de producción (en `pnpm dev` el service worker está apagado): `pnpm --filter @tus-antojos/web build && pnpm --filter @tus-antojos/web preview`, y en DevTools → Network marcar **Offline**.
 

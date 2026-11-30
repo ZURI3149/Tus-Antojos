@@ -7,6 +7,7 @@ import type {
   OrderItem,
   OrderKardexMovement,
   OrderStatus,
+  Payment,
 } from '@tus-antojos/shared';
 import { createContext, useContext } from 'react';
 
@@ -37,6 +38,24 @@ export interface OrdersReader {
    * para cancelar la suscripción. Opcional: los lectores falsos de las pruebas no lo tienen.
    */
   subscribe?(onChange: () => void): () => void;
+}
+
+/** Pedido con líneas, cajero y pago (el pago es null si RLS no lo deja ver, p. ej. a cocina). */
+const ORDER_SELECT =
+  '*, order_items(*), cashier:profiles!orders_cashier_id_fkey(full_name), payment:payments(*)';
+
+type PaymentRow = Tables['payments']['Row'];
+
+export function toPayment(row: PaymentRow): Payment {
+  return {
+    method: row.method,
+    amountCents: row.amount_cents,
+    cashReceivedCents: row.cash_received_cents,
+    changeCents: row.change_cents,
+    shortfallCents: row.shortfall_cents,
+    qrReference: row.qr_reference,
+    cashSessionId: row.cash_session_id,
+  };
 }
 
 function unwrap<T>(result: { data: T | null; error: unknown }, what: string): T {
@@ -78,6 +97,7 @@ export function toOrder(
     cashier?: { full_name: string } | null;
     profiles?: { full_name: string } | null;
     cashierName?: string | null;
+    payment?: PaymentRow | null;
   },
 ): Order {
   return {
@@ -97,6 +117,7 @@ export function toOrder(
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     items: Array.isArray(row.order_items) ? row.order_items.map(toOrderItem) : undefined,
+    ...(row.payment !== undefined && { payment: row.payment ? toPayment(row.payment) : null }),
   };
 }
 
@@ -105,7 +126,7 @@ export function createSupabaseOrdersReader(db: SupabaseClient<Database>): Orders
     async orders(filters) {
       let query = db
         .from('orders')
-        .select('*, order_items(*), cashier:profiles!orders_cashier_id_fkey(full_name)')
+        .select(ORDER_SELECT)
         .order('business_date', { ascending: false })
         .order('order_number', { ascending: false });
 
@@ -127,11 +148,7 @@ export function createSupabaseOrdersReader(db: SupabaseClient<Database>): Orders
     },
 
     async order(id: string) {
-      const result = await db
-        .from('orders')
-        .select('*, order_items(*), cashier:profiles!orders_cashier_id_fkey(full_name)')
-        .eq('id', id)
-        .maybeSingle();
+      const result = await db.from('orders').select(ORDER_SELECT).eq('id', id).maybeSingle();
 
       if (result.error) {
         throw new Error('No se pudo cargar el pedido', { cause: result.error });
@@ -143,7 +160,7 @@ export function createSupabaseOrdersReader(db: SupabaseClient<Database>): Orders
     async orderByClientId(clientOrderId: string) {
       const result = await db
         .from('orders')
-        .select('*, order_items(*), cashier:profiles!orders_cashier_id_fkey(full_name)')
+        .select(ORDER_SELECT)
         .eq('client_order_id', clientOrderId)
         .maybeSingle();
 

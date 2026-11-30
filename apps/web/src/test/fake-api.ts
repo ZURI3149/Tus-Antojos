@@ -32,6 +32,7 @@ export function createFakeApi(
   orders: FakeOrders = createFakeOrders(catalog, promotions),
   payments: FakePayments = createFakePayments(),
 ) {
+  orders.linkPayments(payments);
   const queue: ApiError[] = [];
   const handle = vi.fn(
     async (

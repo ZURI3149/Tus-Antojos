@@ -11,6 +11,7 @@ import { NOT_HANDLED } from './fake-catalog';
 import { TEST_USERS } from './fake-auth';
 
 export interface FakeSale {
+  orderId?: string;
   method: PaymentMethod;
   amountCents: number;
   cancelled: boolean;
@@ -21,7 +22,11 @@ export interface FakeSession extends CashSession {
   sales: FakeSale[];
 }
 
-function rule(code: PaymentRule, status: number, extra: Record<string, unknown> = {}) {
+export function paymentRule(
+  code: PaymentRule,
+  status: number,
+  extra: Record<string, unknown> = {},
+) {
   const apiCode = status === 409 ? 'CONFLICT' : status === 403 ? 'FORBIDDEN' : 'BUSINESS_RULE';
   return new ApiError(
     status,
@@ -54,8 +59,8 @@ function live(session: FakeSession): CashSessionLive {
 
 /**
  * Turnos en memoria, con el mismo contrato que la API (/cash-sessions) y la vista
- * `cash_session_totals`. Por defecto el cajero de prueba tiene un turno abierto hace
- * 2 h, como en el seed. La API falsa no sabe quién llama: actúa como el último
+ * `cash_session_totals`. Por defecto el cajero y el admin de prueba tienen un turno
+ * abierto hace 2 h, como en el seed. La API falsa no sabe quién llama: actúa como el último
  * usuario cuyo turno se leyó (la pantalla siempre lee el propio antes de escribir).
  */
 export function createFakePayments({ cashierHasOpenSession = true } = {}) {
@@ -85,12 +90,9 @@ export function createFakePayments({ cashierHasOpenSession = true } = {}) {
   }
 
   if (cashierHasOpenSession) {
-    openFor(
-      TEST_USERS.cajero.id,
-      10_000,
-      'Turno de prueba',
-      new Date(Date.now() - 2 * 3_600_000).toISOString(),
-    );
+    const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    openFor(TEST_USERS.cajero.id, 10_000, 'Turno de prueba', twoHoursAgo);
+    openFor(TEST_USERS.admin.id, 0, 'Turno del admin', twoHoursAgo);
   }
 
   const openOf = (cashierId: string) =>
@@ -106,7 +108,7 @@ export function createFakePayments({ cashierHasOpenSession = true } = {}) {
 
   function handle(method: string, path: string, body?: unknown): unknown {
     if (method === 'POST' && path === '/cash-sessions') {
-      if (openOf(actingUserId)) throw rule('SESSION_ALREADY_OPEN', 409);
+      if (openOf(actingUserId)) throw paymentRule('SESSION_ALREADY_OPEN', 409);
       const input = body as { openingCashCents: number; note?: string };
       const { sales: _sales, ...session } = openFor(
         actingUserId,
@@ -118,13 +120,13 @@ export function createFakePayments({ cashierHasOpenSession = true } = {}) {
     const close = path.match(/^\/cash-sessions\/(.+)\/close$/);
     if (method === 'POST' && close) {
       const session = sessions.find((s) => s.id === close[1]);
-      if (!session) throw rule('SESSION_NOT_FOUND', 404);
-      if (session.closedAt) throw rule('SESSION_ALREADY_CLOSED', 409);
+      if (!session) throw paymentRule('SESSION_NOT_FOUND', 404);
+      if (session.closedAt) throw paymentRule('SESSION_ALREADY_CLOSED', 409);
       const input = body as { countedCashCents: number; note?: string };
       const expected = computeSessionExpected(session.openingCashCents, session.sales);
       const note = (input.note ?? '').trim();
       if (input.countedCashCents !== expected.expectedCashCents && !note) {
-        throw rule('CLOSING_NOTE_REQUIRED', 422, {
+        throw paymentRule('CLOSING_NOTE_REQUIRED', 422, {
           expectedCashCents: expected.expectedCashCents,
         });
       }
@@ -155,6 +157,13 @@ export function createFakePayments({ cashierHasOpenSession = true } = {}) {
     data: { sessions },
     /** Turno abierto de un cajero (para agregarle ventas en la prueba). */
     openOf,
+    /** Al anular un pedido, su venta pasa a anulados en el turno. */
+    markCancelled(orderId: string) {
+      for (const s of sessions) {
+        const sale = s.sales.find((x) => x.orderId === orderId);
+        if (sale) sale.cancelled = true;
+      }
+    },
     openFor,
   };
 }

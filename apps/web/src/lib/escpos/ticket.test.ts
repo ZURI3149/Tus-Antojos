@@ -65,6 +65,7 @@ const sale: TicketData = {
   paymentMethod: 'efectivo',
   cashReceivedCents: 5000,
   changeCents: 900,
+  qrReference: null,
   offline: false,
   reprint: false,
 };
@@ -113,6 +114,21 @@ describe('renderTicketText (80 mm)', () => {
     );
     expect(text).toContain(lr('Pago', 'QR'));
     expect(text.some((l) => l.startsWith('Recibido') || l.startsWith('Cambio'))).toBe(false);
+    expect(text.some((l) => l.startsWith('Ref. QR'))).toBe(false);
+  });
+
+  it('pago QR con referencia: la imprime (PA-06)', () => {
+    const text = renderTicketText(
+      {
+        ...sale,
+        paymentMethod: 'qr',
+        cashReceivedCents: null,
+        changeCents: null,
+        qrReference: 'BNB-778899',
+      },
+      config,
+    );
+    expect(text).toContain(lr('Ref. QR', 'BNB-778899'));
   });
 
   it('pedido offline: número provisional y leyenda de sincronización', () => {
@@ -211,6 +227,36 @@ describe('ticketFromOrder', () => {
       },
     ],
   };
+
+  it('toma lo recibido, el cambio y la referencia del pago del pedido (reimpresión)', () => {
+    const payment = {
+      method: 'efectivo' as const,
+      amountCents: 1600,
+      cashReceivedCents: 2000,
+      changeCents: 400,
+      shortfallCents: 0,
+      qrReference: null,
+      cashSessionId: 's1',
+    };
+    expect(ticketFromOrder({ ...order, payment }, { reprint: true })).toMatchObject({
+      cashReceivedCents: 2000,
+      changeCents: 400,
+      qrReference: null,
+    });
+    expect(
+      ticketFromOrder({
+        ...order,
+        paymentMethod: 'qr',
+        payment: {
+          ...payment,
+          method: 'qr',
+          cashReceivedCents: null,
+          changeCents: null,
+          qrReference: 'BNB-1',
+        },
+      }),
+    ).toMatchObject({ cashReceivedCents: null, changeCents: null, qrReference: 'BNB-1' });
+  });
 
   it('usa el número del día, los totales del servidor y lo recibido si se pasa', () => {
     expect(

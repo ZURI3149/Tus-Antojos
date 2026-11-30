@@ -119,6 +119,7 @@ export const testTicket = (now = new Date()): TicketData => ({
   paymentMethod: 'efectivo',
   cashReceivedCents: null,
   changeCents: null,
+  qrReference: null,
   offline: false,
   reprint: false,
 });

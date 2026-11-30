@@ -67,6 +67,24 @@ describe('lectura (PA-D9)', () => {
     });
   });
 
+  it('la consulta de pedidos de la web trae el pago (null para quien no lo puede ver)', async () => {
+    // Igual que ORDER_SELECT de createSupabaseOrdersReader (apps/web/src/features/pos/reader.ts).
+    const select =
+      '*, order_items(*), cashier:profiles!orders_cashier_id_fkey(full_name), payment:payments(*)';
+    const own = await mine.from('orders').select(select).eq('id', myOrder).single();
+    expect(own.error).toBeNull();
+    expect(own.data?.payment).toMatchObject({
+      order_id: myOrder,
+      method: 'efectivo',
+      amount_cents: 500,
+      cash_session_id: mySession,
+    });
+
+    const kitchen = await cocina.from('orders').select(select).eq('id', myOrder).single();
+    expect(kitchen.error).toBeNull();
+    expect(kitchen.data?.payment).toBeNull();
+  });
+
   it('cocina no ve turnos ni pagos', async () => {
     expect((await cocina.from('cash_sessions').select('id')).data).toEqual([]);
     expect((await cocina.from('payments').select('order_id')).data).toEqual([]);

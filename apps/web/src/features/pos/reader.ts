@@ -41,7 +41,7 @@ export interface OrdersReader {
 }
 
 /** Pedido con líneas, cajero y pago (el pago es null si RLS no lo deja ver, p. ej. a cocina). */
-const ORDER_SELECT =
+export const ORDER_SELECT =
   '*, order_items(*), cashier:profiles!orders_cashier_id_fkey(full_name), payment:payments(*)';
 
 type PaymentRow = Tables['payments']['Row'];

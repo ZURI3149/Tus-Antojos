@@ -6,9 +6,11 @@ import {
   type PaymentRule,
 } from '@tus-antojos/shared';
 import type { CashSessionLive, CashSessionsReader } from '@/features/payments/reader';
+import { toBoliviaDate } from '@/features/pos/format';
 import { ApiError } from '@/lib/api-client';
 import { NOT_HANDLED } from './fake-catalog';
 import { TEST_USERS } from './fake-auth';
+import type { FakeOrders } from './fake-orders';
 
 export interface FakeSale {
   orderId?: string;
@@ -37,11 +39,15 @@ export function paymentRule(
   );
 }
 
+const nameOf = (id: string | null) =>
+  Object.values(TEST_USERS).find((u) => u.id === id)?.fullName ?? null;
+
 function live(session: FakeSession): CashSessionLive {
   const { sales, ...rest } = session;
   const expected = computeSessionExpected(session.openingCashCents, sales);
   return {
     ...structuredClone(rest),
+    closedByName: nameOf(session.closedBy),
     totals: {
       cashCount: expected.efectivo.count,
       cashTotalCents: expected.efectivo.totalCents,
@@ -66,6 +72,7 @@ function live(session: FakeSession): CashSessionLive {
 export function createFakePayments({ cashierHasOpenSession = true } = {}) {
   const sessions: FakeSession[] = [];
   let actingUserId: string = TEST_USERS.cajero.id;
+  let orders: FakeOrders | undefined;
 
   function openFor(cashierId: string, openingCashCents: number, note = '', openedAt?: string) {
     const name = Object.values(TEST_USERS).find((u) => u.id === cashierId)?.fullName ?? null;
@@ -98,11 +105,32 @@ export function createFakePayments({ cashierHasOpenSession = true } = {}) {
   const openOf = (cashierId: string) =>
     sessions.find((s) => s.cashierId === cashierId && s.closedAt === null);
 
+  const ordersWhere = (match: (cashSessionId: string | null | undefined) => boolean) =>
+    structuredClone(
+      (orders?.data ?? []).filter((o) => o.payment && match(o.payment.cashSessionId)),
+    );
+
   const reader: CashSessionsReader = {
     async openSession(cashierId) {
       actingUserId = cashierId;
       const session = openOf(cashierId);
       return session ? live(session) : null;
+    },
+    async sessions({ closedOn }) {
+      return sessions
+        .filter((s) => s.closedAt === null || toBoliviaDate(s.closedAt) === closedOn)
+        .sort((a, b) => b.openedAt.localeCompare(a.openedAt))
+        .map(live);
+    },
+    async session(id) {
+      const session = sessions.find((s) => s.id === id);
+      return session ? live(session) : null;
+    },
+    async sessionOrders(sessionId) {
+      return ordersWhere((id) => id === sessionId);
+    },
+    async ordersWithoutSession(businessDate) {
+      return ordersWhere((id) => id === null).filter((o) => o.businessDate === businessDate);
     },
   };
 
@@ -155,6 +183,14 @@ export function createFakePayments({ cashierHasOpenSession = true } = {}) {
     reader,
     handle,
     data: { sessions },
+    /** La API falsa actúa como este usuario (p. ej. el admin que cierra un turno ajeno). */
+    actAs(userId: string) {
+      actingUserId = userId;
+    },
+    /** Para leer los pedidos de cada turno. */
+    linkOrders(o: FakeOrders) {
+      orders = o;
+    },
     /** Turno abierto de un cajero (para agregarle ventas en la prueba). */
     openOf,
     /** Al anular un pedido, su venta pasa a anulados en el turno. */

@@ -85,6 +85,49 @@ describe('lectura (PA-D9)', () => {
     expect(kitchen.data?.payment).toBeNull();
   });
 
+  it('las consultas de /admin/turnos filtran por el turno del pago y por "sin turno"', async () => {
+    // Igual que ORDER_WITH_PAYMENT_SELECT y SESSION_SELECT (apps/web/src/features/payments/reader.ts).
+    const select =
+      '*, order_items(*), cashier:profiles!orders_cashier_id_fkey(full_name), payment:payments!inner(*)';
+    const inSession = await admin
+      .from('orders')
+      .select(select)
+      .eq('payment.cash_session_id', mySession);
+    expect(inSession.error).toBeNull();
+    expect(inSession.data?.map((o) => o.id)).toEqual([myOrder]);
+
+    const offline = await fx.sale(myId, 300, {
+      offlineAt: new Date(Date.now() - 3_600_000 * 24 * 400).toISOString(),
+    });
+    const { data: offlineRow } = await admin
+      .from('orders')
+      .select('business_date')
+      .eq('id', offline.id)
+      .single();
+    const business_date = offlineRow!.business_date;
+    const without = await admin
+      .from('orders')
+      .select(select)
+      .eq('business_date', business_date)
+      .is('payment.cash_session_id', null);
+    expect(without.error).toBeNull();
+    expect(without.data?.map((o) => o.id)).toContain(offline.id);
+    expect(without.data?.every((o) => o.payment?.cash_session_id === null)).toBe(true);
+
+    const session = await admin
+      .from('cash_sessions')
+      .select(
+        '*, cashier:profiles!cash_sessions_cashier_id_fkey(full_name), closer:profiles!cash_sessions_closed_by_fkey(full_name)',
+      )
+      .eq('id', mySession)
+      .single();
+    expect(session.error).toBeNull();
+    expect(session.data).toMatchObject({
+      closer: null,
+      cashier: { full_name: expect.any(String) },
+    });
+  });
+
   it('cocina no ve turnos ni pagos', async () => {
     expect((await cocina.from('cash_sessions').select('id')).data).toEqual([]);
     expect((await cocina.from('payments').select('order_id')).data).toEqual([]);

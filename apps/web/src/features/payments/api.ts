@@ -53,3 +53,40 @@ export function useCloseCashSession() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: paymentsKeys.all }),
   });
 }
+
+export const adminSessionsKeys = {
+  list: (closedOn: string) => ['cash-sessions', 'list', closedOn] as const,
+  detail: (id: string) => ['cash-sessions', 'detail', id] as const,
+  orders: (id: string) => ['cash-sessions', 'orders', id] as const,
+  withoutSession: (day: string) => ['cash-sessions', 'without-session', day] as const,
+};
+
+/** Admin: turnos abiertos y los cerrados ese día. */
+export function useSessions(closedOn: string) {
+  const reader = useCashSessionsReader();
+  return useQuery({
+    queryKey: adminSessionsKeys.list(closedOn),
+    queryFn: () => reader.sessions({ closedOn }),
+  });
+}
+
+export function useSession(id: string) {
+  const reader = useCashSessionsReader();
+  return useQuery({ queryKey: adminSessionsKeys.detail(id), queryFn: () => reader.session(id) });
+}
+
+export function useSessionOrders(id: string) {
+  const reader = useCashSessionsReader();
+  return useQuery({
+    queryKey: adminSessionsKeys.orders(id),
+    queryFn: () => reader.sessionOrders(id),
+  });
+}
+
+export function useOrdersWithoutSession(businessDate: string) {
+  const reader = useCashSessionsReader();
+  return useQuery({
+    queryKey: adminSessionsKeys.withoutSession(businessDate),
+    queryFn: () => reader.ordersWithoutSession(businessDate),
+  });
+}

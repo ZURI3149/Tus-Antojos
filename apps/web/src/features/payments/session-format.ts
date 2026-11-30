@@ -34,3 +34,9 @@ export function summaryFromSession(session: CashSession): SessionSummaryData | n
     closingNote: session.closingNote,
   };
 }
+
+/** Color de la diferencia del arqueo: verde si cuadra, ámbar si sobra, rojo si falta. */
+export function differenceClass(cents: number): string {
+  if (cents === 0) return 'text-emerald-700 dark:text-emerald-400';
+  return cents > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-destructive';
+}

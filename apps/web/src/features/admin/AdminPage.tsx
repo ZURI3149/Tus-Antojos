@@ -7,6 +7,7 @@ import {
   Receipt,
   Tags,
   Users,
+  Wallet,
   Wheat,
   type LucideIcon,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/usuarios': Users,
   '/admin/inventario': Boxes,
   '/admin/promociones': Percent,
+  '/admin/turnos': Wallet,
 };
 
 const SECTIONS = [
@@ -43,6 +45,11 @@ const SECTIONS = [
     path: '/admin/inventario',
     label: 'Inventario',
     description: 'Stock, kardex, compras y mermas',
+  },
+  {
+    path: '/admin/turnos',
+    label: 'Turnos de caja',
+    description: 'Cierres, diferencias y ventas sin turno',
   },
   {
     path: '/admin/usuarios',

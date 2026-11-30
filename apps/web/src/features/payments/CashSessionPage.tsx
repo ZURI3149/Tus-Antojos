@@ -6,7 +6,7 @@ import {
   type CashSession,
 } from '@tus-antojos/shared';
 import { AlertTriangle, Loader2, Printer } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/page-header';
@@ -17,28 +17,17 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PosNav } from '@/features/pos/PosNav';
 import { formatOrderTime } from '@/features/pos/format';
-import { cn } from '@/lib/utils';
 import { notifyPaymentError, useCloseCashSession, useOpenCashSession, useOpenSession } from './api';
 import type { CashSessionLive } from './reader';
-import { elapsedLabel, LONG_SESSION_HOURS, OPENING_SHORTCUTS_BS } from './session-format';
+import {
+  differenceClass,
+  elapsedLabel,
+  LONG_SESSION_HOURS,
+  OPENING_SHORTCUTS_BS,
+} from './session-format';
+import { Row } from './SummaryRow';
 import { useNow } from './use-now';
 import { usePrintSessionSummary } from './use-print-summary';
-
-function differenceClass(cents: number): string {
-  if (cents === 0) return 'text-emerald-700 dark:text-emerald-400';
-  return cents > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-destructive';
-}
-
-function Row({ label, value, strong }: { label: ReactNode; value: ReactNode; strong?: boolean }) {
-  return (
-    <div
-      className={cn('flex items-baseline justify-between gap-4 py-1.5', strong && 'font-semibold')}
-    >
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="font-mono tabular-nums">{value}</dd>
-    </div>
-  );
-}
 
 /** `/caja/turno`: abrir el turno, verlo en curso y cerrarlo con el arqueo (CE-10). */
 export function CashSessionPage() {

@@ -115,6 +115,30 @@ describe('CashSessionPage', () => {
     ).toBeVisible();
   });
 
+  it('al volver de vender, los totales del turno ya incluyen la venta', async () => {
+    const { user } = open();
+    const card = () =>
+      screen.getByText('Turno en curso').closest('[data-slot="card"]') as HTMLElement;
+    await screen.findByText('Turno en curso');
+    expect(row(card(), 'Efectivo esperado en caja')).toHaveTextContent('Bs 100,00');
+
+    await user.click(screen.getByRole('link', { name: 'Nueva venta' }));
+    await user.click(await screen.findByRole('button', { name: /Agregar Cono simple al pedido/i }));
+    await user.click(
+      within(screen.getByLabelText('Carrito de pedido actual')).getByRole('button', {
+        name: /Cobrar/i,
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Bs 20' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar y Entregar' }));
+    await screen.findAllByText(/registrado con éxito/);
+
+    await user.click(screen.getByRole('link', { name: 'Turno' }));
+    await waitFor(() =>
+      expect(row(card(), 'Efectivo esperado en caja')).toHaveTextContent('Bs 108,00'),
+    );
+  });
+
   it('avisa si el turno lleva abierto más de 16 h', async () => {
     const payments = createFakePayments({ cashierHasOpenSession: false });
     payments.openFor(

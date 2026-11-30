@@ -118,6 +118,8 @@ export function useCreateOrder() {
       void queryClient.invalidateQueries({ queryKey: orderKeys.all });
       // El pedido descuenta inventario por kardex
       void queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      // y suma a los totales del turno (paymentsKeys.all)
+      void queryClient.invalidateQueries({ queryKey: ['cash-sessions'] });
     },
   });
 }
@@ -143,6 +145,8 @@ export function useCancelOrder() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orderKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      // Un anulado sale del esperado del turno (paymentsKeys.all)
+      void queryClient.invalidateQueries({ queryKey: ['cash-sessions'] });
     },
   });
 }

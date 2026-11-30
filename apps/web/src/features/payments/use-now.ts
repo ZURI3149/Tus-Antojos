@@ -1,0 +1,11 @@
+import { useEffect, useState } from 'react';
+
+/** La hora actual, actualizada cada `intervalMs` (para "hace X min" sin leer el reloj al renderizar). */
+export function useNow(intervalMs = 60_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}

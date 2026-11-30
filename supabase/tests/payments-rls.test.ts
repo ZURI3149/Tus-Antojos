@@ -51,6 +51,22 @@ describe('lectura (PA-D9)', () => {
     expect(totals.data).toEqual([{ cash_session_id: mySession, expected_cash_cents: 1_500 }]);
   });
 
+  it('la consulta del reader de la web trae el turno abierto con el nombre del cajero', async () => {
+    // Igual que createSupabaseCashSessionsReader (apps/web/src/features/payments/reader.ts).
+    const { data, error } = await mine
+      .from('cash_sessions')
+      .select('*, cashier:profiles!cash_sessions_cashier_id_fkey(full_name)')
+      .eq('cashier_id', myId)
+      .is('closed_at', null)
+      .maybeSingle();
+    expect(error).toBeNull();
+    expect(data).toMatchObject({
+      id: mySession,
+      opening_cash_cents: 1_000,
+      cashier: { full_name: expect.stringContaining('Cajero') },
+    });
+  });
+
   it('cocina no ve turnos ni pagos', async () => {
     expect((await cocina.from('cash_sessions').select('id')).data).toEqual([]);
     expect((await cocina.from('payments').select('order_id')).data).toEqual([]);

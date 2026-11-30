@@ -85,7 +85,7 @@ export function wrapText(text: string, width: number): string[] {
   return lines;
 }
 
-function formatTicketDate(iso: string): string {
+export function formatTicketDate(iso: string): string {
   const parts = new Intl.DateTimeFormat('es-BO', {
     timeZone: 'America/La_Paz',
     day: '2-digit',
@@ -99,7 +99,7 @@ function formatTicketDate(iso: string): string {
   return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
 }
 
-function centered(
+export function centered(
   text: string,
   columns: number,
   extra: { bold?: boolean; size?: { width: 1 | 2; height: 1 | 2 } } = {},

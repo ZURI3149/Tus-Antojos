@@ -16,6 +16,7 @@ import { KitchenPage } from '@/features/kitchen/KitchenPage';
 import { CashierOrdersPage } from '@/features/pos/CashierOrdersPage';
 import { PrinterSettingsPage } from '@/features/pos/PrinterSettingsPage';
 import { PosPage } from '@/features/pos/PosPage';
+import { CashSessionPage } from '@/features/payments/CashSessionPage';
 import { NewPromotionPage } from '@/features/promotions/NewPromotionPage';
 import { PromotionEditPage } from '@/features/promotions/PromotionEditPage';
 import { PromotionsPage } from '@/features/promotions/PromotionsPage';
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
                   { path: posSection.path, element: <PosPage /> },
                   { path: `${posSection.path}/pedidos`, element: <CashierOrdersPage /> },
                   { path: `${posSection.path}/impresora`, element: <PrinterSettingsPage /> },
+                  { path: `${posSection.path}/turno`, element: <CashSessionPage /> },
                 ],
               },
               {

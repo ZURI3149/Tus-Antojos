@@ -9,6 +9,7 @@ import { createProfileFetcher } from './features/auth/profile';
 import { createSupabaseProductImageStorage } from './features/catalog/images';
 import { createSupabaseCatalogReader } from './features/catalog/reader';
 import { createSupabaseInventoryReader } from './features/inventory/reader';
+import { createSupabaseCashSessionsReader } from './features/payments/reader';
 import { createSupabaseOrdersReader } from './features/pos/reader';
 import { createSupabasePromotionsReader } from './features/promotions/reader';
 import { createApiClient } from './lib/api-client';
@@ -45,6 +46,7 @@ const services: AppServices = {
   inventory: createSupabaseInventoryReader(supabase),
   promotions: createSupabasePromotionsReader(supabase),
   orders: createSupabaseOrdersReader(supabase),
+  cashSessions: createSupabaseCashSessionsReader(supabase),
   outbox: createOutbox(offlineDb),
   snapshots: createSnapshotStore(offlineDb),
   printers: [

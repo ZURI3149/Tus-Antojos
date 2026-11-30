@@ -5,6 +5,7 @@ import { TEST_USERS } from './fake-auth';
 import { createFakeCatalog, NOT_HANDLED, type FakeCatalog } from './fake-catalog';
 import { createFakeInventory, type FakeInventory } from './fake-inventory';
 import { createFakeOrders, type FakeOrders } from './fake-orders';
+import { createFakePayments, type FakePayments } from './fake-payments';
 import { createFakePromotions, type FakePromotions } from './fake-promotions';
 
 export function seedUsers(): User[] {
@@ -29,6 +30,7 @@ export function createFakeApi(
   inventory: FakeInventory = createFakeInventory(catalog),
   promotions: FakePromotions = createFakePromotions(catalog),
   orders: FakeOrders = createFakeOrders(catalog, promotions),
+  payments: FakePayments = createFakePayments(),
 ) {
   const queue: ApiError[] = [];
   const handle = vi.fn(
@@ -70,6 +72,8 @@ export function createFakeApi(
       if (fromPromotions !== NOT_HANDLED) return fromPromotions;
       const fromOrders = orders.handle(method, path, body, headers);
       if (fromOrders !== NOT_HANDLED) return fromOrders;
+      const fromPayments = payments.handle(method, path, body);
+      if (fromPayments !== NOT_HANDLED) return fromPayments;
       throw new Error(`Ruta no simulada: ${method} ${path}`);
     },
   );
@@ -105,6 +109,7 @@ export function createFakeApi(
     inventory,
     promotions,
     orders,
+    payments,
     /** La próxima llamada falla con este error. */
     failNext(error: ApiError) {
       queue.push(error);

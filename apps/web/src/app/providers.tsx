@@ -6,6 +6,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ProductImageStorageContext, type ProductImageStorage } from '@/features/catalog/images';
 import { CatalogReaderContext, type CatalogReader } from '@/features/catalog/reader';
 import { InventoryReaderContext, type InventoryReader } from '@/features/inventory/reader';
+import { CashSessionsReaderContext, type CashSessionsReader } from '@/features/payments/reader';
 import { OrdersReaderContext, type OrdersReader } from '@/features/pos/reader';
 import { PromotionsReaderContext, type PromotionsReader } from '@/features/promotions/reader';
 import type { ApiClient } from '@/lib/api-client';
@@ -31,6 +32,8 @@ export interface AppServices extends AuthServices {
   promotions: PromotionsReader;
   /** Lecturas de pedidos (Supabase + RLS). */
   orders: OrdersReader;
+  /** Lecturas de turnos de caja (Supabase + RLS). */
+  cashSessions: CashSessionsReader;
   /** Cola de pedidos cobrados sin conexión (IndexedDB). */
   outbox: Outbox;
   /** Última lectura del catálogo para la caja sin red (IndexedDB). */
@@ -57,13 +60,15 @@ export function AppProviders({
             <InventoryReaderContext.Provider value={services.inventory}>
               <PromotionsReaderContext.Provider value={services.promotions}>
                 <OrdersReaderContext.Provider value={services.orders}>
-                  <SnapshotsContext.Provider value={services.snapshots}>
-                    <PrintersContext.Provider value={services.printers}>
-                      <AuthProvider services={services}>
-                        <OutboxProvider outbox={services.outbox}>{children}</OutboxProvider>
-                      </AuthProvider>
-                    </PrintersContext.Provider>
-                  </SnapshotsContext.Provider>
+                  <CashSessionsReaderContext.Provider value={services.cashSessions}>
+                    <SnapshotsContext.Provider value={services.snapshots}>
+                      <PrintersContext.Provider value={services.printers}>
+                        <AuthProvider services={services}>
+                          <OutboxProvider outbox={services.outbox}>{children}</OutboxProvider>
+                        </AuthProvider>
+                      </PrintersContext.Provider>
+                    </SnapshotsContext.Provider>
+                  </CashSessionsReaderContext.Provider>
                 </OrdersReaderContext.Provider>
               </PromotionsReaderContext.Provider>
             </InventoryReaderContext.Provider>

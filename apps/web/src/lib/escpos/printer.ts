@@ -6,6 +6,7 @@ import {
   opsToText,
   type TicketConfig,
   type TicketData,
+  type TicketOp,
 } from './ticket';
 import type { PrinterTransport } from './transports/types';
 
@@ -72,13 +73,22 @@ export function ticketConfigFrom(settings: PrinterSettings): TicketConfig {
 }
 
 /** Diseña el ticket y lo manda al transporte, una vez por copia. */
-export async function printTicket(
+export function printTicket(
   transport: PrinterTransport,
   settings: PrinterSettings,
   data: TicketData,
 ): Promise<void> {
+  return printLayout(transport, settings, (config) => layoutTicket(data, config));
+}
+
+/** Imprime cualquier diseño (ticket, resumen de cierre…) con la configuración de esta caja. */
+export async function printLayout(
+  transport: PrinterTransport,
+  settings: PrinterSettings,
+  layout: (config: TicketConfig) => TicketOp[],
+): Promise<void> {
   const config = ticketConfigFrom(settings);
-  const ops = layoutTicket(data, config);
+  const ops = layout(config);
   const job = {
     bytes: encodeTicket(ops, config),
     text: opsToText(ops, config.columns),
@@ -109,6 +119,7 @@ export const testTicket = (now = new Date()): TicketData => ({
   paymentMethod: 'efectivo',
   cashReceivedCents: null,
   changeCents: null,
+  qrReference: null,
   offline: false,
   reprint: false,
 });

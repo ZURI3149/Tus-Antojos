@@ -8,6 +8,7 @@ import {
   type Order,
   type PaymentMethod,
 } from '@tus-antojos/shared';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,6 +50,7 @@ const COMMON_BILLS_BS = [10, 20, 50, 100, 200];
 export function CheckoutDialog({ open, onClose, cart, onSuccess }: CheckoutDialogProps) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('efectivo');
   const [cashInput, setCashInput] = useState<string>('');
+  const [qrReference, setQrReference] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isQueuing, setIsQueuing] = useState(false);
 
@@ -66,6 +68,10 @@ export function CheckoutDialog({ open, onClose, cart, onSuccess }: CheckoutDialo
   const isCash = paymentMethod === 'efectivo';
   const changeCents = Math.max(0, cashReceivedCents - totalCents);
   const isCashInsufficient = isCash && cashReceivedCents < totalCents;
+  // Referencia del comprobante QR (SPEC-payments PA-D6): 4 a 40 caracteres.
+  const trimmedReference = qrReference.trim();
+  const isQrReferenceValid = trimmedReference.length >= 4 && trimmedReference.length <= 40;
+  const navigate = useNavigate();
 
   const handleSelectExact = () => {
     setCashInput(formatMoneyInput(totalCents));
@@ -82,6 +88,17 @@ export function CheckoutDialog({ open, onClose, cart, onSuccess }: CheckoutDialo
    * realmente se cobró (order.totalCents), no sobre el total del carrito.
    */
   const finishWithOrder = (order: Order, recovered = false) => {
+    // Con pago registrado, el cambio y el ticket salen del servidor (PA-D7).
+    if (order.payment) {
+      const ticket = ticketFromOrder(order);
+      onSuccess({
+        label: `#${order.orderNumber}`,
+        changeCents: order.payment.changeCents ?? 0,
+        queued: false,
+        ticket: { ...ticket, cashierName: ticket.cashierName ?? profile?.fullName ?? null },
+      });
+      return;
+    }
     const chargedCents = order.totalCents;
     // En un pedido recuperado solo se calcula cambio si el método coincide con el actual.
     const paidInCash = order.paymentMethod === 'efectivo' && (!recovered || isCash);
@@ -170,7 +187,13 @@ export function CheckoutDialog({ open, onClose, cart, onSuccess }: CheckoutDialo
         note: i.note,
       })),
       paymentMethod,
+      ...(isCash ? { cashReceivedCents } : { qrReference: trimmedReference }),
     };
+
+    if (!isCash && !isQrReferenceValid) {
+      setErrorMessage('Ingresa la referencia del comprobante QR (de 4 a 40 caracteres)');
+      return;
+    }
 
     // Sin red: solo efectivo (S7), y se encola con la hora de la venta (OP-D3).
     if (!online) {
@@ -201,6 +224,23 @@ export function CheckoutDialog({ open, onClose, cart, onSuccess }: CheckoutDialo
             queueErr instanceof Error ? queueErr.message : 'No se pudo guardar el pedido',
           );
         }
+        return;
+      }
+      // Sin turno abierto (PA-D1): se abre en /caja/turno; el carrito se conserva.
+      if (err instanceof ApiError && err.reason === 'NO_OPEN_SESSION') {
+        toast.warning('Abre un turno de caja antes de vender');
+        onClose();
+        void navigate('/caja/turno');
+        return;
+      }
+      // El total real cambió (precio o promoción): se muestra y no se cobra (PA-D7).
+      if (err instanceof ApiError && err.reason === 'CASH_INSUFFICIENT') {
+        const realTotal = (err.details as { totalCents?: number } | undefined)?.totalCents;
+        setErrorMessage(
+          realTotal === undefined
+            ? err.message
+            : `El total real es ${formatMoney(realTotal)} (cambiaron precios o promociones). Recibe al menos ese monto y vuelve a confirmar.`,
+        );
         return;
       }
       if (err instanceof ApiError && err.status === 409) {
@@ -372,15 +412,36 @@ export function CheckoutDialog({ open, onClose, cart, onSuccess }: CheckoutDialo
 
         {/* Sección de QR */}
         {paymentMethod === 'qr' && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-lg border bg-muted/10 p-5 text-center">
-            <div className="flex size-32 items-center justify-center rounded-lg border-2 border-dashed border-primary/40 bg-card p-2 text-primary">
-              <QrCode className="size-24" />
+          <div className="flex flex-col gap-3 rounded-lg border bg-muted/10 p-4">
+            <div className="flex items-center gap-3">
+              <QrCode aria-hidden className="size-10 shrink-0 text-primary" />
+              <div className="flex flex-col gap-0.5">
+                <p className="text-sm font-medium text-foreground">
+                  Escanee el QR del banco en el mostrador
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Verifica el comprobante en el celular del cliente y anota su referencia.
+                </p>
+              </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-foreground">Cobro mediante código QR</p>
-              <p className="text-xs text-muted-foreground">
-                Muestra el código al cliente y verifica el comprobante antes de confirmar.
-              </p>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="qr-reference" className="text-sm font-medium">
+                Referencia
+              </Label>
+              <Input
+                id="qr-reference"
+                type="text"
+                autoComplete="off"
+                maxLength={40}
+                placeholder="Nº de transacción del comprobante"
+                value={qrReference}
+                onChange={(e) => {
+                  setQrReference(e.target.value);
+                  setErrorMessage(null);
+                }}
+                aria-invalid={qrReference !== '' && !isQrReferenceValid}
+                className="min-h-[44px]"
+              />
             </div>
           </div>
         )}
@@ -407,7 +468,9 @@ export function CheckoutDialog({ open, onClose, cart, onSuccess }: CheckoutDialo
           <Button
             type="submit"
             variant="default"
-            disabled={isSubmitting || isCashInsufficient || (!online && !isCash)}
+            disabled={
+              isSubmitting || isCashInsufficient || (!isCash && (!online || !isQrReferenceValid))
+            }
             className="min-h-[48px] flex-1 font-heading text-sm font-bold uppercase tracking-wide"
           >
             {isSubmitting ? (

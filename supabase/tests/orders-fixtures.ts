@@ -115,6 +115,7 @@ export function ordersFixtures(label: string) {
       await sql(`delete from public.inventory_movements where order_id = any($1)`, [oids]);
       await sql(`delete from public.order_events where order_id = any($1)`, [oids]);
       await sql(`delete from public.order_items where order_id = any($1)`, [oids]);
+      await sql(`delete from public.payments where order_id = any($1)`, [oids]);
       await sql(`delete from public.orders where id = any($1)`, [oids]);
     }
 

@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
-import { CloudOff, History } from 'lucide-react';
+import { CloudOff, History, LockKeyhole } from 'lucide-react';
+import { Link, Navigate } from 'react-router';
 import { toast } from 'sonner';
 import { formatMoney } from '@tus-antojos/shared';
 import { PageHeader } from '@/components/page-header';
+import { useOpenSession } from '@/features/payments/api';
+import { useNetworkStatus } from '@/lib/offline/use-network-status';
 import { CartSidebar } from './CartSidebar';
 import { CheckoutDialog, type CheckoutResult } from './CheckoutDialog';
 import { PosNav } from './PosNav';
@@ -42,6 +45,13 @@ export function PosPage() {
 
   const isLoading = catalog.source === 'loading';
 
+  // PA-D1: con red se vende dentro de un turno abierto. Sin red se vende igual (PA-D8).
+  const openSession = useOpenSession();
+  const online = useNetworkStatus();
+  const needsSession = online && openSession.isSuccess && openSession.data === null;
+  // Con productos en el carrito no se redirige (se perderían): se avisa.
+  if (needsSession && cart.items.length === 0) return <Navigate to="/caja/turno" replace />;
+
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
@@ -52,6 +62,19 @@ export function PosPage() {
         />
         <PosNav />
       </div>
+
+      {needsSession && (
+        <p
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
+        >
+          <LockKeyhole aria-hidden className="size-4 shrink-0" />
+          No tienes un turno de caja abierto: ábrelo para poder cobrar.
+          <Link to="/caja/turno" className="font-medium text-primary underline">
+            Abrir turno
+          </Link>
+        </p>
+      )}
 
       {catalog.source === 'snapshot' && (
         <p

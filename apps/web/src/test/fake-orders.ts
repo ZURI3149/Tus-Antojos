@@ -15,6 +15,7 @@ import type { OrdersFilter, OrdersReader } from '@/features/pos/reader';
 import { ApiError } from '@/lib/api-client';
 import { TEST_USERS } from './fake-auth';
 import { NOT_HANDLED, type FakeCatalog } from './fake-catalog';
+import { paymentRule, type FakePayments } from './fake-payments';
 import type { FakePromotions } from './fake-promotions';
 
 export interface FakeOrders {
@@ -23,6 +24,8 @@ export interface FakeOrders {
   movements: (OrderKardexMovement & { orderId: string })[];
   reader: OrdersReader;
   handle(method: string, path: string, body?: unknown, headers?: Record<string, string>): unknown;
+  /** Con turnos enlazados, `POST /orders` aplica las reglas de payments (turno, pago). */
+  linkPayments(payments: FakePayments): void;
 }
 
 export function seedOrders(catalog: FakeCatalog): Order[] {
@@ -96,6 +99,7 @@ export function createFakeOrders(
   initialData = seedOrders(catalog),
 ): FakeOrders {
   const orders: Order[] = structuredClone(initialData);
+  let payments: FakePayments | undefined;
   let nextOrderNumber = orders.length + 1;
   let nextEventId = 1;
 
@@ -237,8 +241,22 @@ export function createFakeOrders(
         );
       }
 
+      // Reglas de payments, como `create_order` (PA-D1, PA-D6, PA-D7).
+      const online = !input.createdOfflineAt;
+      const session = payments?.openOf(TEST_USERS.cajero.id);
+      if (payments && online && !session) throw paymentRule('NO_OPEN_SESSION', 409);
+      const qrReference = input.qrReference?.trim() || null;
+      if (payments && online && input.paymentMethod === 'qr' && !qrReference) {
+        throw paymentRule('QR_REFERENCE_REQUIRED', 422);
+      }
+
       const activePromos = promotions.data.filter((p) => p.isActive);
       const priced = priceCart(input.items, catalog.data.products, activePromos);
+      const received =
+        input.paymentMethod === 'efectivo' ? (input.cashReceivedCents ?? priced.totalCents) : null;
+      if (payments && online && received !== null && received < priced.totalCents) {
+        throw paymentRule('CASH_INSUFFICIENT', 422, { totalCents: priced.totalCents });
+      }
 
       const items: OrderItem[] = priced.lines.map((l, idx) => ({
         lineNo: idx + 1,
@@ -270,9 +288,25 @@ export function createFakeOrders(
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         items,
+        payment: {
+          method: input.paymentMethod,
+          amountCents: priced.totalCents,
+          cashReceivedCents: received,
+          changeCents: received === null ? null : Math.max(0, received - priced.totalCents),
+          shortfallCents: received === null ? 0 : Math.max(0, priced.totalCents - received),
+          qrReference: input.paymentMethod === 'qr' ? qrReference : null,
+          cashSessionId: session?.id ?? null,
+        },
       };
 
       orders.push(newOrder);
+      session?.sales.push({
+        orderId: newOrder.id,
+        method: input.paymentMethod,
+        amountCents: priced.totalCents,
+        cancelled: false,
+        shortfallCents: newOrder.payment!.shortfallCents,
+      });
       events.push({
         id: nextEventId++,
         orderId: newOrder.id,
@@ -346,6 +380,7 @@ export function createFakeOrders(
       const prevStatus = order.status;
       order.status = 'anulado';
       order.cancelReason = input.reason;
+      payments?.markCancelled(order.id);
       order.updatedAt = new Date().toISOString();
 
       events.push({
@@ -380,5 +415,14 @@ export function createFakeOrders(
     return NOT_HANDLED;
   }
 
-  return { data: orders, events, movements, reader, handle };
+  return {
+    data: orders,
+    events,
+    movements,
+    reader,
+    handle,
+    linkPayments(p) {
+      payments = p;
+    },
+  };
 }

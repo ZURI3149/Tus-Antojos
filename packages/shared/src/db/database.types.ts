@@ -3,6 +3,64 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      cash_sessions: {
+        Row: {
+          cashier_id: string;
+          closed_at: string | null;
+          closed_by: string | null;
+          closing_note: string;
+          counted_cash_cents: number | null;
+          expected_cash_cents: number | null;
+          id: string;
+          opened_at: string;
+          opening_cash_cents: number;
+          opening_note: string;
+          summary: Json | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cashier_id: string;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          closing_note?: string;
+          counted_cash_cents?: number | null;
+          expected_cash_cents?: number | null;
+          id?: string;
+          opened_at?: string;
+          opening_cash_cents: number;
+          opening_note?: string;
+          summary?: Json | null;
+        };
+        Update: {
+          cashier_id?: string;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          closing_note?: string;
+          counted_cash_cents?: number | null;
+          expected_cash_cents?: number | null;
+          id?: string;
+          opened_at?: string;
+          opening_cash_cents?: number;
+          opening_note?: string;
+          summary?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'cash_sessions_cashier_id_fkey';
+            columns: ['cashier_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'cash_sessions_closed_by_fkey';
+            columns: ['closed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categories: {
         Row: {
           created_at: string;
@@ -357,6 +415,65 @@ export type Database = {
           },
         ];
       };
+      payments: {
+        Row: {
+          amount_cents: number;
+          cash_received_cents: number | null;
+          cash_session_id: string | null;
+          change_cents: number | null;
+          created_at: string;
+          method: Database['public']['Enums']['payment_method'];
+          order_id: string;
+          qr_reference: string | null;
+          shortfall_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          cash_received_cents?: number | null;
+          cash_session_id?: string | null;
+          change_cents?: number | null;
+          created_at?: string;
+          method: Database['public']['Enums']['payment_method'];
+          order_id: string;
+          qr_reference?: string | null;
+          shortfall_cents?: number;
+        };
+        Update: {
+          amount_cents?: number;
+          cash_received_cents?: number | null;
+          cash_session_id?: string | null;
+          change_cents?: number | null;
+          created_at?: string;
+          method?: Database['public']['Enums']['payment_method'];
+          order_id?: string;
+          qr_reference?: string | null;
+          shortfall_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payments_cash_session_id_fkey';
+            columns: ['cash_session_id'];
+            isOneToOne: false;
+            referencedRelation: 'cash_session_totals';
+            referencedColumns: ['cash_session_id'];
+          },
+          {
+            foreignKeyName: 'payments_cash_session_id_fkey';
+            columns: ['cash_session_id'];
+            isOneToOne: false;
+            referencedRelation: 'cash_sessions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       products: {
         Row: {
           category_id: string;
@@ -621,7 +738,35 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      cash_session_totals: {
+        Row: {
+          cancelled_count: number | null;
+          cancelled_total_cents: number | null;
+          cash_count: number | null;
+          cash_session_id: string;
+          cash_total_cents: number | null;
+          cashier_id: string;
+          closed_at: string | null;
+          expected_cash_cents: number | null;
+          opened_at: string;
+          opening_cash_cents: number;
+          post_close_count: number | null;
+          post_close_total_cents: number | null;
+          qr_count: number | null;
+          qr_total_cents: number | null;
+          shortfall_cents: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'cash_sessions_cashier_id_fkey';
+            columns: ['cashier_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
       admin_list_users: {
@@ -657,6 +802,16 @@ export type Database = {
         Args: { p_only_cashier?: string; p_order_id: string; p_reason: string; p_user_id?: string };
         Returns: Json;
       };
+      close_cash_session: {
+        Args: {
+          p_closed_by: string;
+          p_counted_cash_cents: number;
+          p_note: string;
+          p_only_cashier?: string;
+          p_session_id: string;
+        };
+        Returns: Json;
+      };
       count_stock: {
         Args: { p_counted: number; p_ingredient_id: string; p_reason: string; p_user_id?: string };
         Returns: {
@@ -682,11 +837,14 @@ export type Database = {
       };
       create_order: {
         Args: {
+          p_cash_received_cents?: number;
           p_cashier_id?: string;
           p_client_order_id: string;
           p_created_offline_at?: string;
           p_items: Json;
           p_payment_method: Database['public']['Enums']['payment_method'];
+          p_qr_reference?: string;
+          p_require_open_session?: boolean;
         };
         Returns: Json;
       };
@@ -712,6 +870,10 @@ export type Database = {
           p_value: number;
         };
         Returns: string;
+      };
+      open_cash_session: {
+        Args: { p_cashier_id: string; p_note?: string; p_opening_cash_cents: number };
+        Returns: Json;
       };
       record_waste: {
         Args: { p_ingredient_id: string; p_quantity: number; p_reason: string; p_user_id?: string };

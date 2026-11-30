@@ -1,11 +1,12 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import {
   loadPrinterSettings,
+  printLayout,
   printTicket,
   savePrinterSettings,
   type PrinterSettings,
 } from '@/lib/escpos/printer';
-import type { TicketData } from '@/lib/escpos/ticket';
+import type { TicketConfig, TicketData, TicketOp } from '@/lib/escpos/ticket';
 import type { PrinterTransport } from '@/lib/escpos/transports/types';
 
 export const PrintersContext = createContext<PrinterTransport[] | null>(null);
@@ -37,6 +38,9 @@ export function usePrinter() {
         return printTicket(t, override, data);
       },
       printWithBrowser: (data: TicketData) => printTicket(browser, settings, data),
+      /** Otro documento (p. ej. el resumen de cierre) con el transporte elegido. */
+      printLayout: (layout: (config: TicketConfig) => TicketOp[]) =>
+        printLayout(transport, settings, layout),
     };
   }, [transports, settings]);
 }

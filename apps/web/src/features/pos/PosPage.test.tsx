@@ -172,10 +172,14 @@ describe('PosPage', () => {
     const qrRadio = screen.getByRole('radio', { name: /Pago QR/i });
     await user.click(qrRadio);
 
-    expect(screen.getByText('Cobro mediante código QR')).toBeVisible();
+    expect(screen.getByText('Escanee el QR del banco en el mostrador')).toBeVisible();
 
-    // Confirmar
+    // Sin referencia del comprobante no se confirma (PA-06)
     const confirmBtn = screen.getByRole('button', { name: 'Confirmar Pago QR' });
+    expect(confirmBtn).toBeDisabled();
+    await user.type(screen.getByLabelText('Referencia'), 'abc');
+    expect(confirmBtn).toBeDisabled();
+    await user.type(screen.getByLabelText('Referencia'), '123');
     await user.click(confirmBtn);
 
     await waitFor(() => {
@@ -184,6 +188,7 @@ describe('PosPage', () => {
         '/orders',
         expect.objectContaining({
           paymentMethod: 'qr',
+          qrReference: 'abc123',
         }),
         expect.any(Object),
       );
@@ -207,6 +212,7 @@ describe('PosPage', () => {
 
     // El QR no se encola sin respuesta del servidor (S7): el cajero reintenta a mano.
     await user.click(screen.getByRole('radio', { name: /Pago QR/i }));
+    await user.type(screen.getByLabelText('Referencia'), 'BNB-1234');
     await user.click(screen.getByRole('button', { name: 'Confirmar Pago QR' }));
 
     // Muestra el mensaje de error inline en el diálogo

@@ -28,6 +28,8 @@ export interface TicketData {
   paymentMethod: PaymentMethod;
   cashReceivedCents: number | null;
   changeCents: number | null;
+  /** Referencia del pago QR (SPEC-payments PA-D6). */
+  qrReference: string | null;
   offline: boolean;
   reprint: boolean;
 }
@@ -85,7 +87,7 @@ export function wrapText(text: string, width: number): string[] {
   return lines;
 }
 
-function formatTicketDate(iso: string): string {
+export function formatTicketDate(iso: string): string {
   const parts = new Intl.DateTimeFormat('es-BO', {
     timeZone: 'America/La_Paz',
     day: '2-digit',
@@ -99,7 +101,7 @@ function formatTicketDate(iso: string): string {
   return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
 }
 
-function centered(
+export function centered(
   text: string,
   columns: number,
   extra: { bold?: boolean; size?: { width: 1 | 2; height: 1 | 2 } } = {},
@@ -177,6 +179,9 @@ export function layoutTicket(data: TicketData, config: TicketConfig): TicketOp[]
     ops.push({ kind: 'line', left: 'Recibido', right: formatMoney(data.cashReceivedCents) });
     ops.push({ kind: 'line', left: 'Cambio', right: formatMoney(data.changeCents ?? 0) });
   }
+  if (data.paymentMethod === 'qr' && data.qrReference) {
+    ops.push({ kind: 'line', left: 'Ref. QR', right: data.qrReference });
+  }
   ops.push({ kind: 'rule' });
 
   ops.push(...centered(config.footer, columns));
@@ -231,7 +236,11 @@ export function renderTicketText(data: TicketData, config: TicketConfig): string
   return opsToText(layoutTicket(data, config), config.columns);
 }
 
-/** Ticket de un pedido que ya devolvió la API (al cobrar en línea o al reimprimir). */
+/**
+ * Ticket de un pedido que ya devolvió la API (al cobrar en línea o al reimprimir).
+ * Lo recibido, el cambio y la referencia salen del pago del pedido; `opts` solo
+ * los completa en pedidos sin pago (anteriores al módulo payments).
+ */
 export function ticketFromOrder(
   order: Order,
   opts: { reprint?: boolean; cashReceivedCents?: number | null; changeCents?: number | null } = {},
@@ -253,8 +262,11 @@ export function ticketFromOrder(
     discountCents: order.discountCents,
     totalCents: order.totalCents,
     paymentMethod: order.paymentMethod,
-    cashReceivedCents: opts.cashReceivedCents ?? null,
-    changeCents: opts.changeCents ?? null,
+    cashReceivedCents: order.payment
+      ? order.payment.cashReceivedCents
+      : (opts.cashReceivedCents ?? null),
+    changeCents: order.payment ? order.payment.changeCents : (opts.changeCents ?? null),
+    qrReference: order.payment?.qrReference ?? null,
     offline: false,
     reprint: opts.reprint ?? false,
   };
@@ -284,6 +296,7 @@ export function ticketFromOutboxEntry(
     paymentMethod: entry.body.paymentMethod,
     cashReceivedCents: entry.charged.cashReceivedCents,
     changeCents: entry.charged.changeCents,
+    qrReference: null,
     offline: true,
     reprint: opts.reprint ?? false,
   };

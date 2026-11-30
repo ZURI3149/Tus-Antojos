@@ -22,6 +22,7 @@ export class OrdersService {
       clientOrderId: input.clientOrderId,
       itemsCount: input.items.length,
       paymentMethod: input.paymentMethod,
+      offline: input.createdOfflineAt !== undefined,
     });
 
     const { data, error } = await this.supabase.admin.rpc('create_order', {
@@ -30,6 +31,10 @@ export class OrdersService {
       p_payment_method: input.paymentMethod,
       p_cashier_id: cashierId,
       p_created_offline_at: input.createdOfflineAt ?? undefined,
+      p_cash_received_cents: input.cashReceivedCents,
+      p_qr_reference: input.qrReference,
+      // PA-D1: en línea se exige turno abierto; una venta offline entra igual (PA-D8).
+      p_require_open_session: input.createdOfflineAt === undefined,
     });
 
     if (error) {

@@ -96,17 +96,44 @@ describe('OrdersService', () => {
       paymentMethod: 'efectivo',
     };
 
-    it('llama a create_order con los parámetros mapeados', async () => {
-      const res = await s.service.create(input, CASHIER_ID);
+    it('llama a create_order con los parámetros mapeados y exige turno en línea', async () => {
+      const res = await s.service.create({ ...input, cashReceivedCents: 5_000 }, CASHIER_ID);
       expect(s.rpc).toHaveBeenCalledWith('create_order', {
         p_client_order_id: CLIENT_ORDER_ID,
         p_items: input.items,
         p_payment_method: 'efectivo',
         p_cashier_id: CASHIER_ID,
         p_created_offline_at: undefined,
+        p_cash_received_cents: 5_000,
+        p_qr_reference: undefined,
+        p_require_open_session: true,
       });
       expect(res.id).toBe(ORDER_ID);
       expect(res.replayed).toBe(false);
+    });
+
+    it('una venta offline no exige turno (PA-D8) y pasa la referencia QR', async () => {
+      const createdOfflineAt = '2026-11-30T10:00:00.000-04:00';
+      await s.service.create(
+        { ...input, paymentMethod: 'qr', qrReference: 'BNB-1234', createdOfflineAt },
+        CASHIER_ID,
+      );
+      expect(s.rpc).toHaveBeenCalledWith(
+        'create_order',
+        expect.objectContaining({
+          p_created_offline_at: createdOfflineAt,
+          p_qr_reference: 'BNB-1234',
+          p_require_open_session: false,
+        }),
+      );
+    });
+
+    it('traduce NO_OPEN_SESSION a 409 con el motivo', async () => {
+      s.rpc.mockResolvedValueOnce({ data: null, error: pgError('NO_OPEN_SESSION') });
+      await expect(s.service.create(input, CASHIER_ID)).rejects.toMatchObject({
+        status: 409,
+        details: { reason: 'NO_OPEN_SESSION' },
+      });
     });
 
     it('traduce errores de la BD con ordersError', async () => {

@@ -1,0 +1,119 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { anonClient, closeSql, SEED_USERS, signedInClient, type Client } from './helpers.js';
+import { paymentsFixtures } from './payments-fixtures.js';
+
+const PERMISSION_DENIED = '42501';
+
+const fx = paymentsFixtures('rls');
+let mine: Client;
+let admin: Client;
+let cocina: Client;
+let myId: string;
+let mySession: string;
+let otherSession: string;
+let myOrder: string;
+let otherOrder: string;
+
+beforeAll(async () => {
+  const me = await fx.cashier();
+  const other = await fx.cashier();
+  myId = me.id;
+  mySession = (await fx.open(me.id, 1_000)).id;
+  otherSession = (await fx.open(other.id, 2_000)).id;
+  myOrder = (await fx.sale(me.id, 500)).id;
+  otherOrder = (await fx.sale(other.id, 700)).id;
+
+  mine = await me.client();
+  admin = await signedInClient('admin');
+  cocina = await signedInClient('cocina');
+});
+
+afterAll(async () => {
+  await fx.cleanup();
+  await closeSql();
+});
+
+const ids = (rows: { id?: string; order_id?: string; cash_session_id?: string }[] | null) =>
+  (rows ?? []).map((r) => r.id ?? r.order_id ?? r.cash_session_id);
+
+describe('lectura (PA-D9)', () => {
+  it('el cajero ve solo sus turnos, sus pagos y sus totales', async () => {
+    const sessions = await mine.from('cash_sessions').select('id');
+    expect(sessions.error).toBeNull();
+    expect(ids(sessions.data)).toEqual([mySession]);
+
+    const payments = await mine.from('payments').select('order_id');
+    expect(ids(payments.data)).toEqual([myOrder]);
+
+    const totals = await mine
+      .from('cash_session_totals')
+      .select('cash_session_id, expected_cash_cents');
+    expect(totals.data).toEqual([{ cash_session_id: mySession, expected_cash_cents: 1_500 }]);
+  });
+
+  it('cocina no ve turnos ni pagos', async () => {
+    expect((await cocina.from('cash_sessions').select('id')).data).toEqual([]);
+    expect((await cocina.from('payments').select('order_id')).data).toEqual([]);
+    expect((await cocina.from('cash_session_totals').select('cash_session_id')).data).toEqual([]);
+  });
+
+  it('el admin ve todos los turnos y pagos', async () => {
+    const sessions = await admin
+      .from('cash_sessions')
+      .select('id')
+      .in('id', [mySession, otherSession]);
+    expect(ids(sessions.data).sort()).toEqual([mySession, otherSession].sort());
+    const payments = await admin
+      .from('payments')
+      .select('order_id')
+      .in('order_id', [myOrder, otherOrder]);
+    expect(payments.data).toHaveLength(2);
+  });
+
+  it('anon no puede leer', async () => {
+    const anon = anonClient();
+    const reads = {
+      cash_sessions: anon.from('cash_sessions').select('id'),
+      payments: anon.from('payments').select('order_id'),
+      cash_session_totals: anon.from('cash_session_totals').select('cash_session_id'),
+    };
+    for (const [table, query] of Object.entries(reads)) {
+      const { error } = await query;
+      expect(error?.code, table).toBe(PERMISSION_DENIED);
+    }
+  });
+});
+
+describe('escritura: nadie escribe desde el cliente (PA-08)', () => {
+  it.each(['cajero propio', 'admin'] as const)('%s no inserta ni actualiza', async (who) => {
+    const client = who === 'admin' ? admin : mine;
+    const ins = await client
+      .from('cash_sessions')
+      .insert({ cashier_id: myId, opening_cash_cents: 0 });
+    expect(ins.error?.code).toBe(PERMISSION_DENIED);
+    const upd = await client
+      .from('cash_sessions')
+      .update({ closing_note: 'x' })
+      .eq('id', mySession);
+    expect(upd.error?.code).toBe(PERMISSION_DENIED);
+    const pay = await client.from('payments').update({ amount_cents: 1 }).eq('order_id', myOrder);
+    expect(pay.error?.code).toBe(PERMISSION_DENIED);
+  });
+
+  it('nadie ejecuta las RPC desde el cliente', async () => {
+    for (const client of [mine, admin, anonClient()]) {
+      const open = await client.rpc('open_cash_session', {
+        p_cashier_id: SEED_USERS.admin.id,
+        p_opening_cash_cents: 0,
+      });
+      expect(open.error?.code).toBe(PERMISSION_DENIED);
+      const close = await client.rpc('close_cash_session', {
+        p_session_id: mySession,
+        p_counted_cash_cents: 0,
+        p_note: '',
+        p_closed_by: SEED_USERS.admin.id,
+      });
+      expect(close.error?.code).toBe(PERMISSION_DENIED);
+    }
+  });
+});

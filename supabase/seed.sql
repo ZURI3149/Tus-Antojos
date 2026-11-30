@@ -204,6 +204,39 @@ select public.create_promotion(
 );
 
 -- =============================================================================
+-- Turnos de caja (spec payments §3.1): uno cerrado ayer con diferencia y uno
+-- abierto hoy para el cajero de prueba. Se abre antes de los pedidos de ejemplo,
+-- que quedan en él, y deja vender en línea a las pruebas de la API y las E2E.
+-- =============================================================================
+
+insert into public.cash_sessions (
+  cashier_id, opened_at, opening_cash_cents, opening_note,
+  closed_at, closed_by, counted_cash_cents, expected_cash_cents, summary, closing_note
+) values (
+  '00000000-0000-4000-a000-000000000001'::uuid,
+  now() - interval '1 day 8 hours',
+  10000,
+  'Turno de ayer (ejemplo)',
+  now() - interval '1 day',
+  '00000000-0000-4000-a000-000000000001'::uuid,
+  9500,
+  10000,
+  jsonb_build_object(
+    'efectivo', jsonb_build_object('count', 0, 'totalCents', 0),
+    'qr', jsonb_build_object('count', 0, 'totalCents', 0),
+    'anulados', jsonb_build_object('count', 0, 'totalCents', 0),
+    'shortfallCents', 0
+  ),
+  'Faltaron Bs 5,00 de cambio'
+);
+
+select public.open_cash_session(
+  '00000000-0000-4000-a000-000000000001'::uuid,
+  10000,
+  'Turno de ejemplo del seed'
+);
+
+-- =============================================================================
 -- Pedidos de ejemplo (spec orders §3.1):
 -- cuatro pedidos del día: pendiente, en_preparacion, listo y anulado (con devolución de stock).
 -- =============================================================================
@@ -235,7 +268,8 @@ begin
       jsonb_build_object('productId', '00000000-0000-4000-f000-000000000005', 'quantity', 1)
     ),
     'qr',
-    '00000000-0000-4000-a000-000000000001'::uuid
+    '00000000-0000-4000-a000-000000000001'::uuid,
+    p_qr_reference => 'BNB-000123'
   );
   v_order_id := (v_res->>'id')::uuid;
   perform public.advance_order_status(v_order_id, 'en_preparacion', '00000000-0000-4000-a000-000000000002'::uuid);

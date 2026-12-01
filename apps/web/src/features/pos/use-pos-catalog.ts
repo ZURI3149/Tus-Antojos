@@ -89,6 +89,8 @@ export function formatSnapshotDate(iso: string): string {
     minute: '2-digit',
     hour12: false,
   }).formatToParts(new Date(iso));
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value;
+  // Algunos navegadores ignoran `2-digit` en el día con es-BO ("1/12"): se rellena aquí.
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    (parts.find((p) => p.type === type)?.value ?? '').padStart(2, '0');
   return `${get('day')}/${get('month')} ${get('hour')}:${get('minute')}`;
 }

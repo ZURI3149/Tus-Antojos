@@ -55,7 +55,7 @@ const SECTIONS = [
   {
     path: '/admin/reportes',
     label: 'Reportes',
-    description: 'Ventas, consumo de insumos e inventario',
+    description: 'Ventas, cierres de caja, consumo de insumos y valor del stock',
   },
   {
     path: '/admin/usuarios',

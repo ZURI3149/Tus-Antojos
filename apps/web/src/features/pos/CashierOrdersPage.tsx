@@ -240,6 +240,7 @@ export function CashierOrdersPage() {
             return (
               <div
                 key={order.id}
+                data-testid={`cashier-order-${order.orderNumber}`}
                 className={`flex flex-col justify-between rounded-xl border bg-card p-4 shadow-2xs transition-all ${
                   isReady ? 'border-emerald-500/50 ring-1 ring-emerald-500/30' : ''
                 }`}

@@ -12,6 +12,9 @@ const REPORTS = [
   ['report_sales_by_product', RANGE],
   ['report_ingredient_consumption', RANGE],
   ['report_inventory_value', {}],
+  ['report_sales_by_payment_method', RANGE],
+  ['report_cash_sessions', RANGE],
+  ['report_unassigned_sales', RANGE],
 ] as const;
 
 const clients = {} as Record<'anon' | 'cajero' | 'cocina' | 'admin', Client>;

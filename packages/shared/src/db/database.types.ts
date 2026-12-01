@@ -908,6 +908,23 @@ export type Database = {
         };
         Returns: string;
       };
+      report_cash_sessions: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          cash_session_id: string;
+          cashier_name: string;
+          closed_at: string;
+          closed_by_name: string;
+          counted_cash_cents: number;
+          difference_cents: number;
+          expected_cash_cents: number;
+          opened_at: string;
+          opening_cash_cents: number;
+          post_close_count: number;
+          post_close_total_cents: number;
+          shortfall_cents: number;
+        }[];
+      };
       report_ingredient_consumption: {
         Args: { p_from: string; p_to: string };
         Returns: {
@@ -946,6 +963,17 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      report_sales_by_payment_method: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          cancelled_count: number;
+          cancelled_total_cents: number;
+          method: Database['public']['Enums']['payment_method'];
+          orders_count: number;
+          shortfall_cents: number;
+          total_cents: number;
+        }[];
+      };
       report_sales_by_product: {
         Args: { p_from: string; p_to: string };
         Returns: {
@@ -955,6 +983,14 @@ export type Database = {
           subtotal_cents: number;
           total_cents: number;
           units: number;
+        }[];
+      };
+      report_unassigned_sales: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          cash_total_cents: number;
+          orders_count: number;
+          total_cents: number;
         }[];
       };
       set_product_recipe: { Args: { p_items: Json; p_product_id: string }; Returns: undefined };

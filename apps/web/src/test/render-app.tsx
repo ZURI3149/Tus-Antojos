@@ -47,6 +47,7 @@ export function renderApp(
         promotions: fakeApi.promotions.reader,
         orders: fakeApi.orders.reader,
         cashSessions: fakeApi.payments.reader,
+        reports: fakeApi.reports.reader,
         outbox: offline.outbox,
         snapshots: offline.snapshots,
         printers,

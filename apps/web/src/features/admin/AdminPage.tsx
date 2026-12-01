@@ -27,6 +27,7 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/inventario': Boxes,
   '/admin/promociones': Percent,
   '/admin/turnos': Wallet,
+  '/admin/reportes': ChartColumn,
 };
 
 const SECTIONS = [
@@ -52,6 +53,11 @@ const SECTIONS = [
     description: 'Cierres, diferencias y ventas sin turno',
   },
   {
+    path: '/admin/reportes',
+    label: 'Reportes',
+    description: 'Ventas, cierres de caja, consumo de insumos y valor del stock',
+  },
+  {
     path: '/admin/usuarios',
     label: 'Usuarios',
     description: 'Altas, roles y activación de cuentas',
@@ -59,9 +65,7 @@ const SECTIONS = [
 ];
 
 /** Módulos que aún no tienen pantalla: se muestran como adelanto, sin enlace. */
-const UPCOMING = [
-  { label: 'Reportes', description: 'Ventas, cierres de caja y consumo', icon: ChartColumn },
-];
+const UPCOMING: { label: string; description: string; icon: LucideIcon }[] = [];
 
 // Panel de administración. Cada módulo agrega aquí sus secciones.
 export function AdminPage() {

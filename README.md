@@ -107,6 +107,22 @@ Reglas de promociones:
 
 **Impresora**: por defecto se imprime con el diálogo del navegador. Si una impresora térmica muestra símbolos raros en lugar de tildes, activar **Solo caracteres básicos**. La conexión directa por USB/serie (Web Serial / WebUSB) está pendiente de conocer el modelo de impresora.
 
+## Reportes (administrador)
+
+`/admin/reportes` muestra, para un rango de fechas de Bolivia (por defecto **hoy**; atajos Ayer, Últimos 7 días y Este mes, o desde/hasta a mano, hasta 366 días):
+
+| Pestaña        | Qué muestra                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Ventas**     | Ventas por día (pedidos, subtotal, descuento, total, ticket promedio y anulados), por producto y por método de pago |
+| **Caja**       | Cierres de turno del rango (esperado, contado, diferencia, ventas después del cierre) y las ventas sin turno        |
+| **Insumos**    | Consumo por insumo (ventas menos anulaciones) y mermas aparte, con su costo al promedio ponderado                   |
+| **Inventario** | Foto de ahora: stock, costo promedio y valor por insumo, valor total y los insumos bajo su mínimo                   |
+
+- Cuentan los pedidos **no anulados**; los anulados aparecen aparte. Un pedido vendido sin conexión cuenta en el día en que se vendió, aunque se sincronice después.
+- Los reportes se calculan al consultarlos: si se anula o sincroniza un pedido de un día pasado, ese día cambia. Lo único fijo es la foto de cada cierre de caja.
+- El rango y la pestaña quedan en la URL (`?desde=…&hasta=…&vista=…`), así que se pueden guardar o compartir.
+- **Exportar CSV** en cada tabla: separador `;`, montos con coma decimal y UTF-8 con BOM, para que Excel en español lo abra con tildes y montos correctos.
+
 ## Comandos
 
 ```bash

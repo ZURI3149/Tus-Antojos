@@ -57,6 +57,7 @@ describe('rutas protegidas', () => {
     ['/caja', ['cajero', 'admin']],
     ['/cocina', ['cocina', 'admin']],
     ['/admin', ['admin']],
+    ['/admin/reportes', ['admin']],
   ];
 
   for (const [path, allowed] of matrix) {

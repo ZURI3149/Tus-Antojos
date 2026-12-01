@@ -2,6 +2,7 @@ import type { ReportRange } from '@tus-antojos/shared';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/utils';
+import { CashTab } from './CashTab';
 import { ConsumptionTab } from './ConsumptionTab';
 import { DateRangeFilter } from './DateRangeFilter';
 import { InventoryTab } from './InventoryTab';
@@ -10,6 +11,7 @@ import { SalesTab } from './SalesTab';
 
 const TABS = [
   { id: 'ventas', label: 'Ventas' },
+  { id: 'caja', label: 'Caja' },
   { id: 'insumos', label: 'Insumos' },
   { id: 'inventario', label: 'Inventario' },
 ] as const;
@@ -84,6 +86,7 @@ export function ReportsPage() {
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'ventas' && <SalesTab range={range} />}
+        {tab === 'caja' && <CashTab range={range} />}
         {tab === 'insumos' && <ConsumptionTab range={range} />}
         {tab === 'inventario' && <InventoryTab />}
       </div>

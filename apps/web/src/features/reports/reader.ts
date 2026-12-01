@@ -1,11 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
+  CashSessionReportRow,
   Database,
   IngredientConsumptionRow,
   InventoryValueRow,
   ReportRange,
   SalesByDayRow,
+  SalesByPaymentMethodRow,
   SalesByProductRow,
+  UnassignedSalesRow,
 } from '@tus-antojos/shared';
 import { createContext, useContext } from 'react';
 
@@ -15,6 +18,9 @@ export interface ReportsReader {
   salesByProduct(range: ReportRange): Promise<SalesByProductRow[]>;
   ingredientConsumption(range: ReportRange): Promise<IngredientConsumptionRow[]>;
   inventoryValue(): Promise<InventoryValueRow[]>;
+  salesByPaymentMethod(range: ReportRange): Promise<SalesByPaymentMethodRow[]>;
+  cashSessions(range: ReportRange): Promise<CashSessionReportRow[]>;
+  unassignedSales(range: ReportRange): Promise<UnassignedSalesRow>;
 }
 
 function unwrap<T>(result: { data: T | null; error: unknown }, what: string): T {
@@ -82,6 +88,48 @@ export function createSupabaseReportsReader(db: SupabaseClient<Database>): Repor
         minQuantity: r.min_quantity,
         belowMin: r.below_min,
       }));
+    },
+    async salesByPaymentMethod(range) {
+      const rows = unwrap(
+        await db.rpc('report_sales_by_payment_method', args(range)),
+        'las ventas por método de pago',
+      );
+      return rows.map((r) => ({
+        method: r.method,
+        ordersCount: r.orders_count,
+        totalCents: r.total_cents,
+        cancelledCount: r.cancelled_count,
+        cancelledTotalCents: r.cancelled_total_cents,
+        shortfallCents: r.shortfall_cents,
+      }));
+    },
+    async cashSessions(range) {
+      const rows = unwrap(await db.rpc('report_cash_sessions', args(range)), 'los cierres de caja');
+      return rows.map((r) => ({
+        cashSessionId: r.cash_session_id,
+        cashierName: r.cashier_name,
+        closedByName: r.closed_by_name,
+        openedAt: r.opened_at,
+        closedAt: r.closed_at,
+        openingCashCents: r.opening_cash_cents,
+        expectedCashCents: r.expected_cash_cents,
+        countedCashCents: r.counted_cash_cents,
+        differenceCents: r.difference_cents,
+        shortfallCents: r.shortfall_cents,
+        postCloseCount: r.post_close_count,
+        postCloseTotalCents: r.post_close_total_cents,
+      }));
+    },
+    async unassignedSales(range) {
+      const [row] = unwrap(
+        await db.rpc('report_unassigned_sales', args(range)),
+        'las ventas sin turno',
+      );
+      return {
+        ordersCount: row?.orders_count ?? 0,
+        totalCents: row?.total_cents ?? 0,
+        cashTotalCents: row?.cash_total_cents ?? 0,
+      };
     },
   };
 }

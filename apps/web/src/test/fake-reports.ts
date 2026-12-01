@@ -1,11 +1,15 @@
 import type {
+  CashSessionReportRow,
   IngredientConsumptionRow,
   InventoryValueRow,
   ReportRange,
   SalesByDayRow,
+  SalesByPaymentMethodRow,
   SalesByProductRow,
+  UnassignedSalesRow,
 } from '@tus-antojos/shared';
 import { vi } from 'vitest';
+import { toBoliviaDate } from '@/features/pos/format';
 import type { ReportsReader } from '@/features/reports/reader';
 
 export interface ReportsData {
@@ -14,6 +18,11 @@ export interface ReportsData {
   salesByProduct: (SalesByProductRow & { day: string })[];
   consumption: IngredientConsumptionRow[];
   inventory: InventoryValueRow[];
+  /** Ventas por método de un día (se suman en el rango). */
+  byMethod: (SalesByPaymentMethodRow & { day: string })[];
+  /** Cierres (se filtran por el día de `closedAt` en Bolivia). */
+  cashSessions: CashSessionReportRow[];
+  unassigned: UnassignedSalesRow & { day?: string };
 }
 
 const inRange = (day: string, r: ReportRange) => day >= r.from && day <= r.to;
@@ -29,6 +38,9 @@ export function createFakeReports(data: Partial<ReportsData> = {}) {
     salesByProduct: data.salesByProduct ?? [],
     consumption: data.consumption ?? [],
     inventory: data.inventory ?? [],
+    byMethod: data.byMethod ?? [],
+    cashSessions: data.cashSessions ?? [],
+    unassigned: data.unassigned ?? { ordersCount: 0, totalCents: 0, cashTotalCents: 0 },
   };
   const failures = new Map<keyof ReportsReader, number>();
 
@@ -71,6 +83,42 @@ export function createFakeReports(data: Partial<ReportsData> = {}) {
       read('ingredientConsumption', () => state.consumption),
     ),
     inventoryValue: vi.fn(() => read('inventoryValue', () => state.inventory)),
+    salesByPaymentMethod: vi.fn((range: ReportRange) =>
+      read('salesByPaymentMethod', () => {
+        const byMethod = new Map<string, SalesByPaymentMethodRow>();
+        for (const { day, ...row } of state.byMethod) {
+          if (!inRange(day, range)) continue;
+          const acc = byMethod.get(row.method);
+          byMethod.set(
+            row.method,
+            acc
+              ? {
+                  ...acc,
+                  ordersCount: acc.ordersCount + row.ordersCount,
+                  totalCents: acc.totalCents + row.totalCents,
+                  cancelledCount: acc.cancelledCount + row.cancelledCount,
+                  cancelledTotalCents: acc.cancelledTotalCents + row.cancelledTotalCents,
+                  shortfallCents: acc.shortfallCents + row.shortfallCents,
+                }
+              : row,
+          );
+        }
+        return [...byMethod.values()];
+      }),
+    ),
+    cashSessions: vi.fn((range: ReportRange) =>
+      read('cashSessions', () =>
+        state.cashSessions.filter((s) => inRange(toBoliviaDate(s.closedAt), range)),
+      ),
+    ),
+    unassignedSales: vi.fn((range: ReportRange) =>
+      read('unassignedSales', () => {
+        const { day, ...row } = state.unassigned;
+        return day === undefined || inRange(day, range)
+          ? row
+          : { ordersCount: 0, totalCents: 0, cashTotalCents: 0 };
+      }),
+    ),
   } satisfies ReportsReader;
 
   return {

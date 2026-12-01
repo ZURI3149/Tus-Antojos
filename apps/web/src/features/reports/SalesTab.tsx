@@ -2,9 +2,10 @@ import {
   formatMoney,
   type ReportRange,
   type SalesByDayRow,
+  type SalesByPaymentMethodRow,
   type SalesByProductRow,
 } from '@tus-antojos/shared';
-import { useSalesByDay, useSalesByProduct } from './api';
+import { useSalesByDay, useSalesByPaymentMethod, useSalesByProduct } from './api';
 import { formatReportDay, sumOf } from './format';
 import { ReportTable, type ReportColumn } from './ReportTable';
 
@@ -114,9 +115,52 @@ const productColumns: ReportColumn<SalesByProductRow>[] = [
   },
 ];
 
+const METHOD_LABELS: Record<SalesByPaymentMethodRow['method'], string> = {
+  efectivo: 'Efectivo',
+  qr: 'QR',
+};
+
+const methodColumns: ReportColumn<SalesByPaymentMethodRow>[] = [
+  { header: 'Método', value: (r) => METHOD_LABELS[r.method] },
+  {
+    header: 'Pedidos',
+    value: (r) => r.ordersCount,
+    align: 'right',
+    total: (rows) => sumOf(rows, (r) => r.ordersCount),
+  },
+  {
+    header: 'Total (Bs)',
+    value: (r) => r.totalCents,
+    format: 'money',
+    align: 'right',
+    total: (rows) => formatMoney(sumOf(rows, (r) => r.totalCents)),
+  },
+  {
+    header: 'Anulados',
+    value: (r) => r.cancelledCount,
+    align: 'right',
+    total: (rows) => sumOf(rows, (r) => r.cancelledCount),
+  },
+  {
+    header: 'Total anulado (Bs)',
+    value: (r) => r.cancelledTotalCents,
+    format: 'money',
+    align: 'right',
+    total: (rows) => formatMoney(sumOf(rows, (r) => r.cancelledTotalCents)),
+  },
+  {
+    header: 'Faltantes offline (Bs)',
+    value: (r) => r.shortfallCents,
+    format: 'money',
+    align: 'right',
+    total: (rows) => formatMoney(sumOf(rows, (r) => r.shortfallCents)),
+  },
+];
+
 export function SalesTab({ range }: { range: ReportRange }) {
   const byDay = useSalesByDay(range);
   const byProduct = useSalesByProduct(range);
+  const byMethod = useSalesByPaymentMethod(range);
   const maxTotal = Math.max(0, ...(byDay.data ?? []).map((r) => r.totalCents));
 
   return (
@@ -145,6 +189,19 @@ export function SalesTab({ range }: { range: ReportRange }) {
         isPending={byProduct.isPending}
         isError={byProduct.isError}
         onRetry={() => void byProduct.refetch()}
+        emptyMessage="No hubo ventas en este rango."
+      />
+      <ReportTable
+        title="Ventas por método de pago"
+        description="Efectivo y QR sin anulados; los anulados y los faltantes de ventas offline van aparte."
+        csvName="ventas-por-metodo"
+        range={range}
+        columns={methodColumns}
+        rows={byMethod.data}
+        rowKey={(r) => r.method}
+        isPending={byMethod.isPending}
+        isError={byMethod.isError}
+        onRetry={() => void byMethod.refetch()}
         emptyMessage="No hubo ventas en este rango."
       />
     </div>

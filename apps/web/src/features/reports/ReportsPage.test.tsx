@@ -201,10 +201,11 @@ describe('ReportsPage', () => {
     expect(
       await screen.findByText('No se pudo cargar el reporte.', {}, { timeout: 3000 }),
     ).toBeVisible();
-    expect(await screen.findByText('No hubo ventas en este rango.')).toBeVisible();
+    // Las otras dos tablas de Ventas sí cargaron (vacías).
+    expect(await screen.findAllByText('No hubo ventas en este rango.')).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() =>
-      expect(screen.getAllByText('No hubo ventas en este rango.')).toHaveLength(2),
+      expect(screen.getAllByText('No hubo ventas en este rango.')).toHaveLength(3),
     );
     expect(screen.getByRole('button', { name: 'Exportar CSV: Ventas por día' })).toBeDisabled();
   });
@@ -296,5 +297,96 @@ describe('pestañas Insumos e Inventario', () => {
     expect(within(leche).getByText('Bs 5,00 / L')).toBeVisible();
     const harina = within(tbl).getByText('Harina').closest('tr')!;
     expect(within(harina).queryByText('Bajo mínimo')).not.toBeInTheDocument();
+  });
+});
+
+describe('ventas por método de pago y pestaña Caja (R7)', () => {
+  function withPayments() {
+    return createFakeReports({
+      byMethod: [
+        {
+          day: '2026-11-30',
+          method: 'efectivo',
+          ordersCount: 3,
+          totalCents: 6_000,
+          cancelledCount: 1,
+          cancelledTotalCents: 1_000,
+          shortfallCents: 500,
+        },
+        {
+          day: '2026-11-30',
+          method: 'qr',
+          ordersCount: 1,
+          totalCents: 4_000,
+          cancelledCount: 0,
+          cancelledTotalCents: 0,
+          shortfallCents: 0,
+        },
+      ],
+      cashSessions: [
+        {
+          cashSessionId: 's1',
+          cashierName: 'Cajero de Prueba',
+          closedByName: null,
+          openedAt: '2026-11-30T12:00:00.000Z',
+          closedAt: '2026-11-30T14:00:00.000Z',
+          openingCashCents: 10_000,
+          expectedCashCents: 16_000,
+          countedCashCents: 15_500,
+          differenceCents: -500,
+          shortfallCents: 0,
+          postCloseCount: 1,
+          postCloseTotalCents: 800,
+        },
+        {
+          cashSessionId: 's2',
+          cashierName: 'Cajera Tarde',
+          closedByName: 'Admin de Prueba',
+          openedAt: '2026-11-29T20:00:00.000Z',
+          closedAt: '2026-11-30T02:00:00.000Z', // 29/11 22:00 en Bolivia: fuera de "hoy"
+          openingCashCents: 0,
+          expectedCashCents: 0,
+          countedCashCents: 0,
+          differenceCents: 0,
+          shortfallCents: 0,
+          postCloseCount: 0,
+          postCloseTotalCents: 0,
+        },
+      ],
+      unassigned: { day: '2026-11-30', ordersCount: 2, totalCents: 1_600, cashTotalCents: 1_600 },
+    });
+  }
+
+  it('Ventas muestra efectivo y QR con anulados y faltantes aparte', async () => {
+    open('/admin/reportes', withPayments());
+    const tbl = await table('Ventas por método de pago');
+    const efectivo = within(tbl).getByText('Efectivo').closest('tr')!;
+    expect(within(efectivo).getByText('Bs 60,00')).toBeVisible();
+    expect(within(efectivo).getByText('Bs 10,00')).toBeVisible();
+    expect(within(efectivo).getByText('Bs 5,00')).toBeVisible();
+    const totals = within(tbl).getAllByRole('row').at(-1)!;
+    expect(within(totals).getByText('Bs 100,00')).toBeVisible();
+  });
+
+  it('Caja muestra los cierres del rango con su diferencia y las ventas sin turno', async () => {
+    const { user, router } = open('/admin/reportes', withPayments());
+    await user.click(await screen.findByRole('tab', { name: 'Caja' }));
+    await waitFor(() => expect(router.state.location.search).toContain('vista=caja'));
+
+    const tbl = await table('Cierres de caja');
+    const rows = within(tbl).getAllByRole('row');
+    expect(rows).toHaveLength(3); // encabezado, el turno de hoy y totales
+    const diff = within(rows[1]!).getByText('-Bs 5,00');
+    expect(diff).toHaveClass('text-destructive');
+    expect(within(rows[1]!).getByText('1 · Bs 8,00')).toBeVisible();
+    expect(within(rows[1]!).getByRole('link', { name: 'Cajero de Prueba' })).toHaveAttribute(
+      'href',
+      '/admin/turnos/s1',
+    );
+    expect(screen.queryByText('Cajera Tarde')).not.toBeInTheDocument();
+
+    const unassigned = screen.getByRole('region', { name: 'Ventas sin turno' });
+    expect(await within(unassigned).findByText('2')).toBeVisible();
+    expect(within(unassigned).getAllByText('Bs 16,00')).toHaveLength(2);
   });
 });

@@ -4,7 +4,9 @@ import {
   Boxes,
   ClipboardCheck,
   DollarSign,
+  Download,
   History,
+  Upload,
   Pencil,
   Trash2,
 } from 'lucide-react';
@@ -15,13 +17,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ListState } from '@/features/catalog/common';
 import { normalizeSearch } from '@/features/catalog/labels';
-import { useStock } from './api';
+import { notifyInventoryError, useStock } from './api';
 import { CountDialog } from './CountDialog';
+import { ImportCountDialog } from './ImportCountDialog';
 import { InventoryNav } from './InventoryNav';
 import { MinStockDialog } from './MinStockDialog';
 import type { StockRowData } from './reader';
 import { StockStatusBadge } from './StockStatusBadge';
 import { WasteDialog } from './WasteDialog';
+import { csvFilename, downloadCsv } from './worker/download';
+import { useInventoryWorker } from './worker/use-inventory-worker';
 
 export function StockPage() {
   const stockQuery = useStock();
@@ -46,6 +51,8 @@ export function StockPage() {
   const [wasteOpen, setWasteOpen] = useState(false);
   const [countOpen, setCountOpen] = useState(false);
   const [minStockOpen, setMinStockOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const runInWorker = useInventoryWorker();
 
   const items = useMemo(() => stockQuery.data ?? [], [stockQuery.data]);
 
@@ -74,6 +81,16 @@ export function StockPage() {
       return true;
     });
   }, [items, search, onlyAlerts]);
+
+  // El Web Worker arma el CSV; sirve de plantilla para "Importar conteo".
+  const exportStock = async () => {
+    try {
+      const csv = await runInWorker('exportCsv', { report: 'stock', rows: items });
+      downloadCsv(csvFilename('stock'), csv);
+    } catch (error) {
+      notifyInventoryError(error);
+    }
+  };
 
   const openWaste = (item: StockRowData) => {
     setSelectedIngredient(item);
@@ -164,6 +181,29 @@ export function StockPage() {
           />
           <span>Mostrar solo alertas ({stats.alertCount})</span>
         </label>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={items.length === 0}
+          onClick={() => void exportStock()}
+        >
+          <Download aria-hidden />
+          Exportar CSV
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={items.length === 0}
+          onClick={() => setImportOpen(true)}
+        >
+          <Upload aria-hidden />
+          Importar conteo (CSV)
+        </Button>
       </div>
 
       <ListState query={stockQuery} what="el inventario" />
@@ -317,6 +357,8 @@ export function StockPage() {
         }}
         ingredient={selectedIngredient}
       />
+
+      <ImportCountDialog open={importOpen} onClose={() => setImportOpen(false)} stock={items} />
     </section>
   );
 }

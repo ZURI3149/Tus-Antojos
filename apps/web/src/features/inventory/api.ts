@@ -10,7 +10,7 @@ import {
   type UpdateStockInput,
 } from '@tus-antojos/shared';
 import { toast } from 'sonner';
-import type { ApiError } from '@/lib/api-client';
+import { ApiError } from '@/lib/api-client';
 import { useApi } from '@/lib/api-context';
 import { notifyError } from '@/lib/notify-error';
 import { useInventoryReader } from './reader';
@@ -112,6 +112,40 @@ export function useCountStock() {
   return useMutation({
     mutationFn: (input: CountStockInput) => api.post<InventoryMovement>('/inventory/counts', input),
     onSuccess: () => toast.success('Conteo físico registrado correctamente'),
+    onSettled: invalidate,
+  });
+}
+
+export interface ImportCountsResult {
+  saved: number;
+  failed: { ingredientName: string; message: string }[];
+}
+
+/** Registra varios conteos físicos (p. ej. los de un CSV), uno tras otro, con un solo aviso. */
+export function useImportCounts() {
+  const api = useApi();
+  const invalidate = useInvalidateInventory();
+  return useMutation({
+    mutationFn: async (
+      counts: (CountStockInput & { ingredientName: string })[],
+    ): Promise<ImportCountsResult> => {
+      const result: ImportCountsResult = { saved: 0, failed: [] };
+      for (const { ingredientName, ...input } of counts) {
+        try {
+          await api.post<InventoryMovement>('/inventory/counts', input);
+          result.saved += 1;
+        } catch (error) {
+          const message =
+            error instanceof ApiError
+              ? describeInventoryError(error)
+              : error instanceof Error
+                ? error.message
+                : 'Error desconocido';
+          result.failed.push({ ingredientName, message });
+        }
+      }
+      return result;
+    },
     onSettled: invalidate,
   });
 }

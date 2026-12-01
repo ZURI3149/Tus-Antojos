@@ -5,13 +5,15 @@ import {
   type InventoryMovement,
   type InventoryMovementType,
 } from '@tus-antojos/shared';
-import { ArrowLeft, History } from 'lucide-react';
+import { ArrowLeft, Download, History } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { useInventoryIngredient, useKardex } from './api';
+import { notifyInventoryError, useInventoryIngredient, useKardex } from './api';
+import { csvFilename, downloadCsv } from './worker/download';
+import { useInventoryWorker } from './worker/use-inventory-worker';
 
 const MOVEMENT_LABELS: Record<InventoryMovementType, string> = {
   compra: 'Compra',
@@ -51,6 +53,22 @@ export function KardexPage() {
 
   const ingredient = ingredientQuery.data;
   const movements: InventoryMovement[] = kardexQuery.data ?? [];
+  const runInWorker = useInventoryWorker();
+
+  // El Web Worker arma el CSV de los movimientos cargados.
+  const exportKardex = async () => {
+    if (!ingredient) return;
+    try {
+      const csv = await runInWorker('exportCsv', {
+        report: 'kardex',
+        rows: movements,
+        unit: ingredient.unit,
+      });
+      downloadCsv(csvFilename(`kardex-${ingredient.name}`), csv);
+    } catch (error) {
+      notifyInventoryError(error);
+    }
+  };
 
   return (
     <section className="flex flex-col gap-6">
@@ -93,6 +111,12 @@ export function KardexPage() {
 
       {movements.length > 0 && ingredient && (
         <div className="flex flex-col gap-4">
+          <div>
+            <Button type="button" variant="outline" size="sm" onClick={() => void exportKardex()}>
+              <Download aria-hidden />
+              Exportar CSV
+            </Button>
+          </div>
           <div
             tabIndex={0}
             role="region"

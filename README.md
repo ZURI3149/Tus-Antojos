@@ -79,6 +79,16 @@ Reglas de promociones:
 - **Sin acumulación**: si varias promociones vigentes aplican a un mismo producto, se otorga automáticamente la de mayor beneficio por unidad.
 - **Vigencia en hora de Bolivia**: inicio obligatorio y fin opcional con zona horaria `America/La_Paz` (`-04:00`).
 
+## Reportes e inventario (administrador)
+
+| Pantalla                | Qué se hace                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `/admin/reportes`       | Pestaña **Inventario**: valor del stock, alertas, **porciones disponibles** por producto y descargas CSV |
+| `/admin/inventario`     | Stock de insumos, **Exportar CSV** (plantilla de conteo) e **Importar conteo (CSV)**                     |
+| `/admin/inventario/:id` | Kardex del insumo y **Exportar CSV**                                                                     |
+
+Los cálculos y los CSV corren en un **Web Worker** (`postMessage`) para no congelar la pantalla. Cómo funciona, en [apps/web/src/features/inventory/worker/README.md](apps/web/src/features/inventory/worker/README.md).
+
 ## Caja (cajero)
 
 | Pantalla          | Qué se hace                                                                                                               |

@@ -22,6 +22,7 @@ import { SessionDetailPage } from '@/features/payments/SessionDetailPage';
 import { NewPromotionPage } from '@/features/promotions/NewPromotionPage';
 import { PromotionEditPage } from '@/features/promotions/PromotionEditPage';
 import { PromotionsPage } from '@/features/promotions/PromotionsPage';
+import { ReportsPage } from '@/features/reports/ReportsPage';
 import { UsersPage } from '@/features/users/UsersPage';
 import { AppShell } from './AppShell';
 import { NoAccessPage } from './NoAccessPage';
@@ -90,6 +91,7 @@ export const routes: RouteObject[] = [
                     element: <KardexPage />,
                   },
                   { path: `${adminSection.path}/compras`, element: <PurchasesPage /> },
+                  { path: `${adminSection.path}/reportes`, element: <ReportsPage /> },
                   { path: `${adminSection.path}/compras/nueva`, element: <PurchaseForm /> },
                 ],
               },

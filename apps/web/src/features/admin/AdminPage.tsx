@@ -51,6 +51,8 @@ const SECTIONS = [
     path: '/admin/turnos',
     label: 'Turnos de caja',
     description: 'Cierres, diferencias y ventas sin turno',
+  },
+  {
     path: '/admin/reportes',
     label: 'Reportes',
     description: 'Ventas, consumo de insumos e inventario',

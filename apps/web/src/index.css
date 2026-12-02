@@ -58,42 +58,63 @@
  * Identidad visual inspirada en pastelería artesanal: rojo profundo como acento,
  * texto casi negro, fondos crema cálidos y un dorado para destacar.
  */
+
 :root {
   --background: #ffffff;
-  --foreground: #222222;
+  --foreground: #171717;
+
   --card: #ffffff;
-  --card-foreground: #222222;
+  --card-foreground: #171717;
+
   --popover: #ffffff;
-  --popover-foreground: #222222;
-  --primary: #ab0909;
-  --primary-foreground: #ffffff;
-  --secondary: #f7f2ed;
-  --secondary-foreground: #222222;
-  --muted: #f7f2ed;
-  --muted-foreground: #6b625c;
-  --accent: #fbf1d6;
-  --accent-foreground: #5a4300;
-  --gold: #f4d06f;
-  --gold-foreground: #3d2c00;
-  --destructive: #c2410c;
-  --border: #e9e1d9;
-  --input: #d8cfc6;
-  --ring: #ab0909;
-  --chart-1: #ab0909;
-  --chart-2: #f4d06f;
-  --chart-3: #6b625c;
-  --chart-4: #d97757;
-  --chart-5: #222222;
-  --radius: 0.375rem;
-  --sidebar: #f7f2ed;
-  --sidebar-foreground: #222222;
-  --sidebar-primary: #ab0909;
+  --popover-foreground: #171717;
+
+  /* Identidad principal */
+ --primary: #F2C9A5;
+ --primary-foreground: #292524;
+
+  /* Superficies secundarias */
+  --secondary: #f3f3f3;
+  --secondary-foreground: #171717;
+
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+
+  /* Acentos neutros */
+  --accent: #eaeaea;
+  --accent-foreground: #171717;
+
+  /* Se conserva el nombre gold para compatibilidad,
+     pero ahora utiliza gris */
+  --gold: #e5e5e5;
+  --gold-foreground: #262626;
+
+  /* Estados y bordes */
+  --destructive: #b42318;
+  --border: #e5e5e5;
+  --input: #E7D5C5;
+  --ring: #737373;
+
+  /* Gráficos monocromáticos */
+  --chart-1: #171717;
+  --chart-2: #525252;
+  --chart-3: #737373;
+  --chart-4: #a3a3a3;
+  --chart-5: #d4d4d4;
+
+  --radius: 0.5rem;
+
+  /* Barra lateral */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #171717;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fbf1d6;
-  --sidebar-accent-foreground: #5a4300;
-  --sidebar-border: #e9e1d9;
-  --sidebar-ring: #ab0909;
+  --sidebar-accent: #f3f3f3;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #737373;
 }
+
 
 /* Ámbito de estilo independiente para la pantalla de inicio de sesión */
 .login-scope {
@@ -114,41 +135,53 @@
   --radius: 0.5rem;
 }
 
+
 .dark {
-  --background: #1a1513;
-  --foreground: #f5efe9;
-  --card: #241d1a;
-  --card-foreground: #f5efe9;
-  --popover: #241d1a;
-  --popover-foreground: #f5efe9;
-  --primary: #e0483f;
-  --primary-foreground: #ffffff;
-  --secondary: #2e2522;
-  --secondary-foreground: #f5efe9;
-  --muted: #2e2522;
-  --muted-foreground: #b3a79f;
-  --accent: #3a2f14;
-  --accent-foreground: #f4d06f;
-  --gold: #f4d06f;
-  --gold-foreground: #3d2c00;
-  --destructive: #f97316;
-  --border: rgb(255 255 255 / 10%);
-  --input: rgb(255 255 255 / 15%);
-  --ring: #e0483f;
-  --chart-1: #e0483f;
-  --chart-2: #f4d06f;
-  --chart-3: #b3a79f;
-  --chart-4: #d97757;
-  --chart-5: #f5efe9;
-  --sidebar: #241d1a;
-  --sidebar-foreground: #f5efe9;
-  --sidebar-primary: #e0483f;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2e2522;
-  --sidebar-accent-foreground: #f5efe9;
-  --sidebar-border: rgb(255 255 255 / 10%);
-  --sidebar-ring: #e0483f;
+  --background: #171717;
+  --foreground: #f5f5f5;
+
+  --card: #222222;
+  --card-foreground: #f5f5f5;
+
+  --popover: #222222;
+  --popover-foreground: #f5f5f5;
+
+  --primary: #f5f5f5;
+  --primary-foreground: #171717;
+
+  --secondary: #303030;
+  --secondary-foreground: #f5f5f5;
+
+  --muted: #303030;
+  --muted-foreground: #a3a3a3;
+
+  --accent: #404040;
+  --accent-foreground: #ffffff;
+
+  --gold: #404040;
+  --gold-foreground: #ffffff;
+
+  --destructive: #ef4444;
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 18%);
+  --ring: #a3a3a3;
+
+  --chart-1: #ffffff;
+  --chart-2: #d4d4d4;
+  --chart-3: #a3a3a3;
+  --chart-4: #737373;
+  --chart-5: #525252;
+
+  --sidebar: #202020;
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #171717;
+  --sidebar-accent: #303030;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 12%);
+  --sidebar-ring: #a3a3a3;
 }
+
 
 /* Títulos y etiquetas de la identidad visual Tus Antojos. */
 @utility page-title {

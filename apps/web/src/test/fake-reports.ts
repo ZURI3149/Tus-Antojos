@@ -10,7 +10,7 @@ import type {
 } from '@tus-antojos/shared';
 import { vi } from 'vitest';
 import { toBoliviaDate } from '@/features/pos/format';
-import type { ReportsReader } from '@/features/reports/reader';
+import type { DetailExportOptions, ReportsReader } from '@/features/reports/reader';
 
 export interface ReportsData {
   salesByDay: SalesByDayRow[];
@@ -26,6 +26,14 @@ export interface ReportsData {
 }
 
 const inRange = (day: string, r: ReportRange) => day >= r.from && day <= r.to;
+
+export interface DetailExport {
+  range: ReportRange;
+  signal: AbortSignal | undefined;
+  progress(done: number, total: number): void;
+  finish(csv?: string): void;
+  fail(message?: string): void;
+}
 
 /**
  * Lector falso de reportes. Las ventas se filtran por rango; el consumo y el
@@ -43,6 +51,9 @@ export function createFakeReports(data: Partial<ReportsData> = {}) {
     unassigned: data.unassigned ?? { ordersCount: 0, totalCents: 0, cashTotalCents: 0 },
   };
   const failures = new Map<keyof ReportsReader, number>();
+
+  /** Exportaciones del detalle en curso: la prueba decide el avance y cómo terminan. */
+  const detailExports: DetailExport[] = [];
 
   async function read<T>(method: keyof ReportsReader, value: () => T): Promise<T> {
     const pending = failures.get(method) ?? 0;
@@ -119,11 +130,31 @@ export function createFakeReports(data: Partial<ReportsData> = {}) {
           : { ordersCount: 0, totalCents: 0, cashTotalCents: 0 };
       }),
     ),
+    exportOrderDetail: vi.fn((range: ReportRange, options: DetailExportOptions) => {
+      let settle!: { resolve: (blob: Blob) => void; reject: (error: unknown) => void };
+      const promise = new Promise<Blob>((resolve, reject) => {
+        settle = { resolve, reject };
+      });
+      const job: DetailExport = {
+        range,
+        signal: options.signal,
+        progress: (done, total) => options.onProgress?.(done, total),
+        finish: (csv = 'Fecha;Pedido\r\n') => settle.resolve(new Blob([csv], { type: 'text/csv' })),
+        fail: (message = 'No se pudo exportar el detalle. Intenta de nuevo.') =>
+          settle.reject(new Error(message)),
+      };
+      options.signal?.addEventListener('abort', () =>
+        settle.reject(new DOMException('Exportación cancelada', 'AbortError')),
+      );
+      detailExports.push(job);
+      return promise;
+    }),
   } satisfies ReportsReader;
 
   return {
     reader,
     data: state,
+    detailExports,
     fail(method: keyof ReportsReader, times = 2) {
       failures.set(method, (failures.get(method) ?? 0) + times);
     },

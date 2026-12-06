@@ -6,6 +6,7 @@ import { CashTab } from './CashTab';
 import { ConsumptionTab } from './ConsumptionTab';
 import { DateRangeFilter } from './DateRangeFilter';
 import { InventoryTab } from './InventoryTab';
+import { OrderDetailExport } from './OrderDetailExport';
 import { rangeFromParams } from './range';
 import { SalesTab } from './SalesTab';
 
@@ -61,6 +62,9 @@ export function ReportsPage() {
           {fromUrl.message}. Se muestra el día de hoy.
         </p>
       )}
+
+      {/* Fuera de las pestañas: cambiar de pestaña no cancela la exportación (RW-07). */}
+      <OrderDetailExport range={range} />
 
       <div role="tablist" aria-label="Reportes" className="flex gap-1 border-b">
         {TABS.map((t) => (

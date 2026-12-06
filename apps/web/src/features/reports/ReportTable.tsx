@@ -1,6 +1,7 @@
 import { formatMoney, type CsvColumn, type ReportRange } from '@tus-antojos/shared';
 import { Download } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { downloadCsv } from './download-csv';
@@ -64,7 +65,11 @@ export function ReportTable<T>({
           variant="outline"
           size="sm"
           disabled={isPending || isError || data.length === 0}
-          onClick={() => downloadCsv(csvName, range, data, csvColumns)}
+          onClick={() => {
+            downloadCsv(csvName, range, data, csvColumns).catch(() =>
+              toast.error('No se pudo exportar el CSV. Intenta de nuevo.'),
+            );
+          }}
           aria-label={`Exportar CSV: ${title}`}
         >
           <Download aria-hidden className="size-3.5" />

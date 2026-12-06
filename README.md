@@ -122,6 +122,10 @@ Reglas de promociones:
 - Los reportes se calculan al consultarlos: si se anula o sincroniza un pedido de un día pasado, ese día cambia. Lo único fijo es la foto de cada cierre de caja.
 - El rango y la pestaña quedan en la URL (`?desde=…&hasta=…&vista=…`), así que se pueden guardar o compartir.
 - **Exportar CSV** en cada tabla: separador `;`, montos con coma decimal y UTF-8 con BOM, para que Excel en español lo abra con tildes y montos correctos.
+- **Exportar detalle (CSV)**, arriba de las pestañas: una fila por producto vendido en el rango, con fecha, n.º de pedido, hora, estado (los anulados con su motivo), método de pago, cajero, si fue offline, producto, cantidad, precios, descuento, promoción y totales. Sirve para revisar o cuadrar en una hoja de cálculo; un año completo son unas 150 000 filas.
+  - Se arma en segundo plano (un Web Worker que lee la base por páginas de 1000), así la página no se congela: muestra el avance ("Exportando… 12.000 de 48.300 líneas") y se puede seguir usando, incluso cambiar de pestaña.
+  - **Cancelar** la detiene sin descargar nada; cambiar el rango o salir de la página también la cancela.
+  - Las exportaciones de cada tabla también se arman en el worker. Si el navegador no puede usarlo, todo funciona igual en la página.
 
 ## HTTPS y seguridad
 

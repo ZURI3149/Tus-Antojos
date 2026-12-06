@@ -160,3 +160,61 @@ describe('RE-08: reportes de un año con 50 000 pedidos', () => {
     expect(total).toBe((ORDERS - ORDERS / 20) * 3_000);
   });
 });
+
+/**
+ * SPEC-reports-worker RW-03: el detalle por línea se lee por páginas de 1 000 (el `max_rows`
+ * de PostgREST). Cada página
+ * (la primera, una del medio y la última) responde en < 200 ms y el conteo en < 300 ms;
+ * recorrer el año completo da las 150 000 líneas.
+ */
+describe('RW-03: detalle por línea de un año (150 000 líneas)', () => {
+  const PAGE = 1_000;
+  const PAGE_LIMIT_MS = 200;
+  const COUNT_LIMIT_MS = 300;
+  type Cursor = { order_id: string; line_no: number } | null;
+
+  async function timedPage(after: Cursor) {
+    const started = performance.now();
+    const { data, error } = await admin.rpc('report_order_lines', {
+      ...YEAR,
+      p_after_order_id: after?.order_id ?? null,
+      p_after_line_no: after?.line_no ?? null,
+      p_limit: PAGE,
+    } as never);
+    const elapsed = performance.now() - started;
+    if (error) throw new Error(error.message);
+    return { rows: data as { order_id: string; line_no: number }[], elapsed };
+  }
+
+  it(`report_order_lines_count responde en < ${COUNT_LIMIT_MS} ms`, async () => {
+    const started = performance.now();
+    const { data, error } = await admin.rpc('report_order_lines_count', YEAR);
+    const elapsed = performance.now() - started;
+    expect(error).toBeNull();
+    expect(Number(data)).toBe(ORDERS * 3);
+    console.info(`report_order_lines_count: ${elapsed.toFixed(0)} ms`);
+    expect(elapsed).toBeLessThan(COUNT_LIMIT_MS);
+  });
+
+  it(`todas las páginas de ${PAGE} responden en < ${PAGE_LIMIT_MS} ms y suman 150 000`, async () => {
+    const times: number[] = [];
+    let after: Cursor = null;
+    let total = 0;
+    for (;;) {
+      const { rows, elapsed } = await timedPage(after);
+      times.push(elapsed);
+      total += rows.length;
+      if (rows.length < PAGE) break;
+      after = rows[rows.length - 1]!;
+    }
+    expect(total).toBe(ORDERS * 3);
+    const middle = times[Math.floor(times.length / 2)]!;
+    const last = times[times.length - 1]!;
+    console.info(
+      `report_order_lines (${times.length} páginas): primera ${times[0]!.toFixed(0)} ms, ` +
+        `del medio ${middle.toFixed(0)} ms, última ${last.toFixed(0)} ms, ` +
+        `máx. ${Math.max(...times).toFixed(0)} ms`,
+    );
+    expect(Math.max(times[0]!, middle, last)).toBeLessThan(PAGE_LIMIT_MS);
+  }, 60_000);
+});

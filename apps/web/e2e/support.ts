@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 export const SEED_PASSWORD = 'TusAntojos-local-2026';
 
@@ -42,4 +42,36 @@ export async function loginAs(page: Page, role: keyof typeof SEED_USERS): Promis
   await page.goto('/login');
   await login(page, SEED_USERS[role].email);
   await expect(page).toHaveURL(new RegExp(`${SEED_USERS[role].home}$`));
+}
+
+export interface Violation {
+  directive: string;
+  blockedURI: string;
+  page: string;
+}
+
+/**
+ * Registra cada `securitypolicyviolation` del contexto y los mensajes de CSP de la consola.
+ * Usa un binding para que la lista sobreviva a las navegaciones.
+ */
+export async function watchCsp(context: BrowserContext): Promise<Violation[]> {
+  const violations: Violation[] = [];
+  await context.exposeBinding('__reportCspViolation', (_source, violation: Violation) => {
+    violations.push(violation);
+  });
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      (window as unknown as { __reportCspViolation: (v: Violation) => void }).__reportCspViolation({
+        directive: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+        page: location.pathname,
+      });
+    });
+  });
+  context.on('console', (message) => {
+    if (message.type() === 'error' && /Content Security Policy/i.test(message.text())) {
+      violations.push({ directive: 'console', blockedURI: message.text(), page: '' });
+    }
+  });
+  return violations;
 }

@@ -21,18 +21,43 @@ function textCell(text: string): string {
   return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-function cell<T>(row: T, column: CsvColumn<T>): string {
-  const value = column.value(row);
+/** Valor de una celda, ya calculado (lo que devuelve `CsvColumn.value`). */
+export type CsvCell = string | number | null | undefined;
+
+/** Formato de cada columna por posición; `money` escribe centavos como "12,50". */
+export type CsvFormat = CsvColumn<unknown>['format'];
+
+function cell(value: CsvCell, format: CsvFormat): string {
   if (value === null || value === undefined) return '';
-  if (column.format === 'money') return formatMoneyInput(Number(value));
+  if (format === 'money') return formatMoneyInput(Number(value));
   if (typeof value === 'number') return String(value);
   return textCell(value);
 }
 
+const line = (cells: string[]) => `${cells.join(';')}\r\n`;
+
+/** BOM y la fila de encabezados: el comienzo del archivo (SPEC-reports-worker RW-D7). */
+export function csvHeader(headers: readonly string[]): string {
+  return CSV_BOM + line(headers.map(textCell));
+}
+
+/**
+ * Filas ya calculadas, con las reglas de RE-D8. Encabezado + páginas da el mismo texto que
+ * `toCsv` de una vez, así el worker puede armar el archivo por partes.
+ */
+export function csvRows(
+  rows: readonly (readonly CsvCell[])[],
+  formats: readonly CsvFormat[],
+): string {
+  return rows.map((row) => line(row.map((value, i) => cell(value, formats[i])))).join('');
+}
+
 export function toCsv<T>(rows: readonly T[], columns: readonly CsvColumn<T>[]): string {
-  const lines = [
-    columns.map((c) => textCell(c.header)),
-    ...rows.map((row) => columns.map((c) => cell(row, c))),
-  ];
-  return CSV_BOM + lines.map((cells) => `${cells.join(';')}\r\n`).join('');
+  return (
+    csvHeader(columns.map((c) => c.header)) +
+    csvRows(
+      rows.map((row) => columns.map((c) => c.value(row))),
+      columns.map((c) => c.format),
+    )
+  );
 }

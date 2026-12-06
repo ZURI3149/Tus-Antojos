@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { E2E_CATALOG_PREFIX } from './global-setup';
 import { cancelOrdersByClientId, serviceClient } from './orders-cleanup';
-import { loginAs } from './support';
+import { loginAs, watchCsp } from './support';
 
 /**
  * SPEC-tls TL-06 / TL-07: con la CSP del build de producción (meta en index.html, TL-D4) la app
@@ -11,38 +11,6 @@ import { loginAs } from './support';
  */
 
 const PHOTO = fileURLToPath(new URL('./fixtures/producto.png', import.meta.url));
-
-interface Violation {
-  directive: string;
-  blockedURI: string;
-  page: string;
-}
-
-/**
- * Registra cada `securitypolicyviolation` del contexto y los mensajes de CSP de la consola.
- * Usa un binding para que la lista sobreviva a las navegaciones.
- */
-async function watchCsp(context: BrowserContext): Promise<Violation[]> {
-  const violations: Violation[] = [];
-  await context.exposeBinding('__reportCspViolation', (_source, violation: Violation) => {
-    violations.push(violation);
-  });
-  await context.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', (event) => {
-      (window as unknown as { __reportCspViolation: (v: Violation) => void }).__reportCspViolation({
-        directive: event.effectiveDirective,
-        blockedURI: event.blockedURI,
-        page: location.pathname,
-      });
-    });
-  });
-  context.on('console', (message) => {
-    if (message.type() === 'error' && /Content Security Policy/i.test(message.text())) {
-      violations.push({ directive: 'console', blockedURI: message.text(), page: '' });
-    }
-  });
-  return violations;
-}
 
 /** Se resuelve cuando Realtime confirma la suscripción (el WebSocket pasó la CSP). */
 function realtimeSubscribed(page: Page): Promise<void> {

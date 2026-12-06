@@ -15,6 +15,8 @@ const REPORTS = [
   ['report_sales_by_payment_method', RANGE],
   ['report_cash_sessions', RANGE],
   ['report_unassigned_sales', RANGE],
+  ['report_order_lines', { ...RANGE, p_after_order_id: null, p_after_line_no: null, p_limit: 10 }],
+  ['report_order_lines_count', RANGE],
 ] as const;
 
 const clients = {} as Record<'anon' | 'cajero' | 'cocina' | 'admin', Client>;

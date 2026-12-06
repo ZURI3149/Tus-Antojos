@@ -1,14 +1,8 @@
-import { Writable } from 'node:stream';
 import { Controller, Get, type INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
 import { Public } from '../src/auth/public.decorator.js';
-import { APP_CONFIG, LOG_DESTINATION } from '../src/config/config.module.js';
-import { loadEnv } from '../src/config/env.schema.js';
-import { configureApp } from '../src/security/configure-app.js';
-import { SupabaseService } from '../src/supabase/supabase.service.js';
+import { WEB_ORIGIN, createConfiguredApp } from './support/configured-app.js';
 
 // SPEC-tls TL-03: cabeceras de seguridad en toda respuesta de la API, también en los errores.
 
@@ -19,32 +13,6 @@ class CrashController {
   crash() {
     throw new Error('fallo interno');
   }
-}
-
-const WEB_ORIGIN = 'http://localhost:5173';
-
-async function createApp(nodeEnv: 'test' | 'production'): Promise<INestApplication> {
-  const config = loadEnv({
-    SUPABASE_URL: 'http://127.0.0.1:54321',
-    SUPABASE_SERVICE_ROLE_KEY: 'test',
-    NODE_ENV: nodeEnv,
-    CORS_ORIGINS: WEB_ORIGIN,
-  });
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-    controllers: [CrashController],
-  })
-    .overrideProvider(APP_CONFIG)
-    .useValue(config)
-    .overrideProvider(LOG_DESTINATION)
-    .useValue(new Writable({ write: (_c, _e, cb) => cb() }))
-    .overrideProvider(SupabaseService)
-    .useValue({ isDatabaseReachable: async () => true })
-    .compile();
-  const app = moduleRef.createNestApplication();
-  configureApp(app, config);
-  await app.init();
-  return app;
 }
 
 function expectSecurityHeaders(res: request.Response) {
@@ -61,7 +29,7 @@ describe('cabeceras de seguridad de la API (TL-03)', () => {
   const http = () => request(app.getHttpServer());
 
   beforeAll(async () => {
-    app = await createApp('test');
+    app = await createConfiguredApp('test', [CrashController]);
   });
 
   afterAll(async () => {
@@ -104,7 +72,7 @@ describe('HSTS en producción (TL-03)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    app = await createApp('production');
+    app = await createConfiguredApp('production', [CrashController]);
   });
 
   afterAll(async () => {

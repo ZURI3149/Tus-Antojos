@@ -3,11 +3,14 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import { cspPlugin } from './vite/csp-plugin.ts';
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // CSP con los orígenes reales de la API, Supabase y Sentry, solo en el build (SPEC-tls TL-D4).
+    cspPlugin(),
     VitePWA({
       // 'prompt': la caja nunca se recarga sola en medio de una venta; el usuario decide (PwaUpdater).
       registerType: 'prompt',
@@ -77,7 +80,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'vite/**/*.test.ts'],
     exclude: ['e2e/**', 'node_modules/**'],
     css: false,
   },

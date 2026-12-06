@@ -1,3 +1,5 @@
+// Primero: Zod sin eval, para la CSP del build (SPEC-tls TL-D4).
+import './lib/zod-config';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';

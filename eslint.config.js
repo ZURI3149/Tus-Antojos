@@ -36,6 +36,8 @@ export default tseslint.config(
     ignores: [
       '**/dist/**',
       '**/dist-e2e-offline/**',
+      '**/dist-https/**',
+      'certs/**',
       '**/build/**',
       '**/coverage/**',
       '**/node_modules/**',

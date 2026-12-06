@@ -123,6 +123,32 @@ Reglas de promociones:
 - El rango y la pestaña quedan en la URL (`?desde=…&hasta=…&vista=…`), así que se pueden guardar o compartir.
 - **Exportar CSV** en cada tabla: separador `;`, montos con coma decimal y UTF-8 con BOM, para que Excel en español lo abra con tildes y montos correctos.
 
+## HTTPS y seguridad
+
+En producción todo va cifrado. El certificado TLS lo emiten y renuevan Vercel (web), Railway (API) y Supabase Cloud: no hay certificados propios que mantener. Además:
+
+| Dónde         | Qué se aplica                                                                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Configuración | Con `NODE_ENV=production`, la API **no arranca** si una URL de su configuración es `http://` con un host remoto. `vite build` **falla** igual con `VITE_SUPABASE_URL`, `VITE_API_URL` o `VITE_SENTRY_DSN`. `localhost`, `127.0.0.1`, `[::1]` y `host.docker.internal` sí valen en http (E2E y Docker) |
+| API           | Cabeceras de `helmet` (CSP `default-src 'none'`, `nosniff`, `no-referrer`), sin `X-Powered-By`, HSTS de un año en producción y `308` de http a https detrás del proxy de Railway (`/health` exento)                                                                                                   |
+| Web           | HSTS en `vercel.json` y una **CSP** que el build inserta en `index.html` con los orígenes reales de la API, Supabase (`https` y `wss`) y Sentry. Las fotos del catálogo solo se cargan desde ese Supabase                                                                                             |
+
+**Si la CSP bloquea algo** (un servicio externo nuevo, una fuente, un script): la política está en `apps/web/vite/csp-plugin.ts` (`buildCsp`) y su prueba al lado. Agrega el origen ahí, nunca `'unsafe-eval'` ni `'unsafe-inline'` en `script-src`, y corre `pnpm test:e2e`: `e2e/csp.spec.ts` recorre la app sobre el build de producción y falla con cualquier violación. La web configura Zod en modo `jitless` (`src/lib/zod-config.ts`) para que no intente usar `eval`: no lo quites.
+
+### Probar desde una tablet o un celular
+
+Por IP y sin HTTPS, el navegador del dispositivo no registra el service worker (no hay modo sin conexión) ni permite imprimir directo. `pnpm dev:https` sirve la web por `https://<IP de esta PC>:5173` y hace de proxy de la API (`/api`) y de Supabase (`/supabase`, con Realtime), así el dispositivo solo habla con esa dirección.
+
+1. Con Supabase local arriba, ejecuta `pnpm dev:https` desde la raíz: arranca la API y la web (cierra antes `pnpm dev` si usa el puerto 5173, o elige otro con `DEV_HTTPS_PORT=5190 pnpm dev:https`). La primera vez descarga **mkcert** y crea en `certs/` una autoridad certificadora (CA) local y un certificado para `localhost` y las IP de la PC. La consola muestra la dirección.
+2. Instala la CA (`certs/rootCA.pem`) en el dispositivo, una sola vez:
+   - **Android:** copia el archivo al teléfono → _Ajustes → Seguridad → Más ajustes de seguridad → Cifrado y credenciales → Instalar un certificado → Certificado de CA_ (el nombre exacto cambia según la marca). Chrome lo acepta.
+   - **iPhone/iPad:** envía el archivo por AirDrop o correo y ábrelo → _Ajustes → Perfil descargado → Instalar_ → luego _Ajustes → General → Información → Ajustes de confianza de certificados_ y activa la confianza total para "mkcert".
+3. Abre la dirección en el dispositivo (misma red Wi-Fi; si no carga, revisa el firewall de la PC para ese puerto).
+4. Para probar el modo sin conexión con el service worker: `pnpm --filter @tus-antojos/web preview:https` (compila y sirve el build de producción con la CSP, en `dist-https/`). Arranca la API aparte con `pnpm --filter @tus-antojos/api dev`.
+
+- Por defecto la CA solo se instala en el almacén de tu usuario para Chrome y Firefox (`TRUST_STORES=nss`, sin `sudo`), lo que necesita `certutil` (`sudo apt install libnss3-tools` en Debian/Ubuntu). Sin él, el navegador de la PC muestra una advertencia, pero el dispositivo funciona igual con su CA instalada.
+- **`certs/` contiene la clave privada de la CA.** Está en `.gitignore`: no la compartas ni la subas. Quien la tenga puede crear certificados que tus dispositivos aceptarían. Para revocarla, desinstala la CA de los dispositivos y borra `certs/`.
+
 ## Comandos
 
 ```bash
@@ -134,6 +160,7 @@ pnpm test:db          # pruebas contra Supabase local: permisos, RLS, RPC e inte
 pnpm test:e2e         # Playwright: levanta la API y la web contra Supabase local (incluye el proyecto
                       # `offline`, que corre sobre el build de producción con service worker)
 pnpm build            # compila shared, api y web
+pnpm dev:https        # API + web por https en la red local para probar desde una tablet (ver "HTTPS y seguridad")
 
 pnpm db:reset         # reinicia la base local (migraciones + seed)
 pnpm db:types         # regenera los tipos de la base en packages/shared

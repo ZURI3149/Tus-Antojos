@@ -89,7 +89,7 @@ export function AppShell() {
       <footer className="border-t bg-secondary">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground">
           <span className="font-heading tracking-[0.2em] uppercase">Tus Antojos</span>
-          <span>Hecho con cariño, un antojo a la vez</span>
+          <span>Un antojo a la vez</span>
         </div>
       </footer>
     </div>

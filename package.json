@@ -9,6 +9,7 @@
   "scripts": {
     "build:shared": "pnpm --filter @tus-antojos/shared run build",
     "dev": "pnpm build:shared && pnpm -r --parallel --if-present run dev",
+    "dev:https": "pnpm build:shared && pnpm -r --parallel --if-present run dev:https",
     "build": "pnpm -r --if-present run build",
     "lint": "eslint .",
     "typecheck": "pnpm build:shared && pnpm -r --if-present run typecheck",

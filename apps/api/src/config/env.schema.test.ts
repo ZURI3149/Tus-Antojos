@@ -82,3 +82,76 @@ describe('loadEnv', () => {
     ).toThrow(expect.objectContaining({ message: expect.not.stringContaining('super-secreta') }));
   });
 });
+
+// SPEC-tls TL-01 (TL-D1): en producción, toda URL de la configuración usa https, salvo hosts locales.
+describe('loadEnv en producción: URLs seguras', () => {
+  const prod = {
+    NODE_ENV: 'production',
+    SUPABASE_URL: 'https://abc.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+    CORS_ORIGINS: 'https://tusantojos.vercel.app',
+  };
+
+  it('acepta una configuración https', () => {
+    expect(() =>
+      loadEnv({
+        ...prod,
+        SUPABASE_JWKS_URL: 'https://abc.supabase.co/auth/v1/.well-known/jwks.json',
+        SUPABASE_JWT_ISSUER: 'https://abc.supabase.co/auth/v1',
+        SENTRY_DSN: 'https://key@o1.ingest.sentry.io/2',
+      }),
+    ).not.toThrow();
+  });
+
+  it.each([
+    ['SUPABASE_URL', 'http://abc.supabase.co'],
+    ['SUPABASE_JWKS_URL', 'http://abc.supabase.co/auth/v1/.well-known/jwks.json'],
+    ['SUPABASE_JWT_ISSUER', 'http://abc.supabase.co/auth/v1'],
+    ['SENTRY_DSN', 'http://key@o1.ingest.sentry.io/2'],
+    ['CORS_ORIGINS', 'https://tusantojos.vercel.app, http://caja.tusantojos.com'],
+  ])('no arranca con %s en http remoto, y no muestra el valor', (variable, value) => {
+    let error: unknown;
+    try {
+      loadEnv({ ...prod, [variable]: value });
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(EnvValidationError);
+    expect((error as EnvValidationError).issues).toEqual([
+      { variable, message: 'debe usar https' },
+    ]);
+    expect((error as Error).message).not.toContain(value);
+    expect((error as Error).message).not.toContain('caja.tusantojos.com');
+  });
+
+  it('nombra todas las variables inseguras a la vez', () => {
+    expect(() =>
+      loadEnv({
+        ...prod,
+        SUPABASE_URL: 'http://abc.supabase.co',
+        CORS_ORIGINS: 'http://tusantojos.example',
+      }),
+    ).toThrow(/SUPABASE_URL: debe usar https[\s\S]*CORS_ORIGINS: debe usar https/);
+  });
+
+  it('acepta http con hosts locales (E2E y docker compose)', () => {
+    const env = loadEnv({
+      ...prod,
+      SUPABASE_URL: 'http://host.docker.internal:54321',
+      SUPABASE_JWT_ISSUER: 'http://127.0.0.1:54321/auth/v1',
+      CORS_ORIGINS: 'http://localhost:5180,http://localhost:5181',
+    });
+    expect(env.supabase.url).toBe('http://host.docker.internal:54321');
+  });
+
+  it('en desarrollo acepta http remoto', () => {
+    expect(() =>
+      loadEnv({
+        ...prod,
+        NODE_ENV: 'development',
+        SUPABASE_URL: 'http://192.168.1.20:54321',
+        CORS_ORIGINS: 'http://192.168.1.20:5173',
+      }),
+    ).not.toThrow();
+  });
+});

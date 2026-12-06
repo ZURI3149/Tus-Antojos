@@ -7,6 +7,7 @@ import {
 } from '@tus-antojos/shared';
 import { useSalesByDay, useSalesByPaymentMethod, useSalesByProduct } from './api';
 import { formatReportDay, sumOf } from './format';
+import { OrderDetailExport } from './OrderDetailExport';
 import { ReportTable, type ReportColumn } from './ReportTable';
 
 function dayColumns(maxTotal: number): ReportColumn<SalesByDayRow>[] {
@@ -165,6 +166,7 @@ export function SalesTab({ range }: { range: ReportRange }) {
 
   return (
     <div className="flex flex-col gap-8">
+      <OrderDetailExport range={range} />
       <ReportTable
         title="Ventas por día"
         description="Pedidos no anulados; los anulados se muestran aparte."

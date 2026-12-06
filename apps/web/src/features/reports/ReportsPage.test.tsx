@@ -1,5 +1,5 @@
 import type { SalesByDayRow } from '@tus-antojos/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApi } from '@/test/fake-api';
@@ -391,5 +391,126 @@ describe('ventas por método de pago y pestaña Caja (R7)', () => {
     const unassigned = screen.getByRole('region', { name: 'Ventas sin turno' });
     expect(await within(unassigned).findByText('2')).toBeVisible();
     expect(within(unassigned).getAllByText('Bs 16,00')).toHaveLength(2);
+  });
+});
+
+// SPEC-reports-worker RW-06: exportación detallada con avance y cancelación.
+describe('Exportar detalle (CSV)', () => {
+  const lines = (n: number) => new Intl.NumberFormat('es-BO').format(n);
+
+  function stubDownloads() {
+    const downloads: string[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => 'blob:detalle'),
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    return {
+      downloads,
+      restore() {
+        click.mockRestore();
+        vi.unstubAllGlobals();
+      },
+    };
+  }
+
+  const exportButton = () => screen.getByRole('button', { name: 'Exportar detalle (CSV)' });
+
+  it('muestra el avance y descarga el archivo con el rango en el nombre', async () => {
+    const dl = stubDownloads();
+    const { user, reports } = open();
+    await table('Ventas por día');
+
+    await user.click(exportButton());
+    expect(reports.reader.exportOrderDetail).toHaveBeenCalledWith(
+      { from: '2026-11-30', to: '2026-11-30' },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    const job = reports.detailExports[0]!;
+    act(() => job.progress(12_000, 48_300));
+
+    const bar = screen.getByRole('progressbar', { name: 'Avance de la exportación' });
+    expect(bar).toHaveAttribute('aria-valuenow', '12000');
+    expect(bar).toHaveAttribute('aria-valuemax', '48300');
+    expect(
+      screen.getByText(`Exportando… ${lines(12_000)} de ${lines(48_300)} líneas`),
+    ).toBeVisible();
+    expect(exportButton()).toBeDisabled();
+
+    act(() => job.finish());
+    await waitFor(() =>
+      expect(dl.downloads).toEqual(['detalle-de-pedidos_2026-11-30_2026-11-30.csv']),
+    );
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByText('Detalle exportado.')).toHaveAttribute('role', 'status');
+    expect(exportButton()).toBeEnabled();
+    dl.restore();
+  });
+
+  it('Cancelar detiene la exportación y no descarga nada', async () => {
+    const dl = stubDownloads();
+    const { user, reports } = open();
+    await table('Ventas por día');
+
+    await user.click(exportButton());
+    const job = reports.detailExports[0]!;
+    act(() => job.progress(1_000, 5_000));
+    await user.click(screen.getByRole('button', { name: 'Cancelar exportación' }));
+
+    expect(job.signal?.aborted).toBe(true);
+    expect(await screen.findByText('Exportación cancelada.')).toBeVisible();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(exportButton()).toBeEnabled();
+    expect(dl.downloads).toEqual([]);
+    dl.restore();
+  });
+
+  it('cambiar el rango o salir de la página cancela la exportación', async () => {
+    const { user, reports, router } = open();
+    await table('Ventas por día');
+
+    await user.click(exportButton());
+    await user.click(screen.getByRole('button', { name: 'Últimos 7 días' }));
+    expect(reports.detailExports[0]!.signal?.aborted).toBe(true);
+
+    await user.click(exportButton());
+    expect(reports.detailExports[1]!.range).toEqual({ from: '2026-11-24', to: '2026-11-30' });
+    await act(() => router.navigate('/admin'));
+    expect(reports.detailExports[1]!.signal?.aborted).toBe(true);
+  });
+
+  it('si falla muestra el error y deja reintentar', async () => {
+    const { user, reports } = open();
+    await table('Ventas por día');
+
+    await user.click(exportButton());
+    act(() => reports.detailExports[0]!.fail());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudo exportar el detalle. Intenta de nuevo.',
+    );
+    expect(exportButton()).toBeEnabled();
+
+    await user.click(exportButton());
+    expect(reports.detailExports).toHaveLength(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('se puede exportar aunque el rango no tenga ventas', async () => {
+    const { reports } = open('/admin/reportes', createFakeReports());
+    expect(await screen.findAllByText('No hubo ventas en este rango.')).toHaveLength(3);
+    expect(exportButton()).toBeEnabled();
+    expect(exportButton()).toHaveAccessibleDescription(
+      'Una fila por producto vendido en el rango, con los pedidos anulados.',
+    );
+    exportButton().focus();
+    expect(exportButton()).toHaveFocus();
+    expect(reports.detailExports).toHaveLength(0);
   });
 });

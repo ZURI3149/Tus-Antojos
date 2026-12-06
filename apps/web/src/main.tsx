@@ -50,7 +50,10 @@ const services: AppServices = {
   promotions: createSupabasePromotionsReader(supabase),
   orders: createSupabaseOrdersReader(supabase),
   cashSessions: createSupabaseCashSessionsReader(supabase),
-  reports: createSupabaseReportsReader(supabase),
+  reports: createSupabaseReportsReader(supabase, {
+    supabaseUrl: getWebEnv().supabaseUrl,
+    anonKey: getWebEnv().supabaseAnonKey,
+  }),
   outbox: createOutbox(offlineDb),
   snapshots: createSnapshotStore(offlineDb),
   printers: [

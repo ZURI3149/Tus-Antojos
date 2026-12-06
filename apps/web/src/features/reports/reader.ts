@@ -11,6 +11,8 @@ import type {
   UnassignedSalesRow,
 } from '@tus-antojos/shared';
 import { createContext, useContext } from 'react';
+import { exportOrderDetail } from './worker/client';
+import type { PostgrestConfig } from './worker/postgrest';
 
 /** Lecturas de `/admin/reportes`: funciones `report_*` de la BD (SPEC-reports RE-D1). */
 export interface ReportsReader {
@@ -21,6 +23,13 @@ export interface ReportsReader {
   salesByPaymentMethod(range: ReportRange): Promise<SalesByPaymentMethodRow[]>;
   cashSessions(range: ReportRange): Promise<CashSessionReportRow[]>;
   unassignedSales(range: ReportRange): Promise<UnassignedSalesRow>;
+  /** CSV del detalle por línea de pedido, armado en el worker (SPEC-reports-worker RW-D3). */
+  exportOrderDetail(range: ReportRange, options: DetailExportOptions): Promise<Blob>;
+}
+
+export interface DetailExportOptions {
+  signal?: AbortSignal;
+  onProgress?: (done: number, total: number) => void;
 }
 
 function unwrap<T>(result: { data: T | null; error: unknown }, what: string): T {
@@ -32,8 +41,19 @@ function unwrap<T>(result: { data: T | null; error: unknown }, what: string): T 
 
 const args = (range: ReportRange) => ({ p_from: range.from, p_to: range.to });
 
-export function createSupabaseReportsReader(db: SupabaseClient<Database>): ReportsReader {
+export function createSupabaseReportsReader(
+  db: SupabaseClient<Database>,
+  config: PostgrestConfig,
+): ReportsReader {
+  async function getAccessToken(refresh: boolean): Promise<string | null> {
+    const { data } = refresh ? await db.auth.refreshSession() : await db.auth.getSession();
+    return data.session?.access_token ?? null;
+  }
+
   return {
+    exportOrderDetail(range, options) {
+      return exportOrderDetail(range, { ...options, config, getAccessToken });
+    },
     async salesByDay(range) {
       const rows = unwrap(await db.rpc('report_sales_by_day', args(range)), 'las ventas por día');
       return rows.map((r) => ({

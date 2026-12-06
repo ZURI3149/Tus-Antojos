@@ -1,3 +1,4 @@
+import { isSecureUrl } from '@tus-antojos/shared';
 import { z } from 'zod';
 
 const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value);
@@ -65,15 +66,17 @@ export function loadEnv(source: Record<string, string | undefined>): AppConfig {
   }
 
   const env = result.data;
+  const corsOrigins = env.CORS_ORIGINS.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  if (env.NODE_ENV === 'production') assertSecureUrls(env, corsOrigins);
   const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, '');
 
   return {
     nodeEnv: env.NODE_ENV,
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
-    corsOrigins: env.CORS_ORIGINS.split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
+    corsOrigins,
     appVersion: env.APP_VERSION,
     supabase: {
       url: supabaseUrl,
@@ -87,4 +90,22 @@ export function loadEnv(source: Record<string, string | undefined>): AppConfig {
       environment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
     },
   };
+}
+
+/**
+ * En producción, toda URL de la configuración debe ser https, salvo hosts locales (E2E y
+ * `docker compose`, SPEC-tls TL-D1). Nombra cada variable sin mostrar su valor.
+ */
+function assertSecureUrls(env: z.infer<typeof envSchema>, corsOrigins: string[]): void {
+  const urls: [string, string[]][] = [
+    ['SUPABASE_URL', [env.SUPABASE_URL]],
+    ['SUPABASE_JWKS_URL', env.SUPABASE_JWKS_URL ? [env.SUPABASE_JWKS_URL] : []],
+    ['SUPABASE_JWT_ISSUER', env.SUPABASE_JWT_ISSUER ? [env.SUPABASE_JWT_ISSUER] : []],
+    ['SENTRY_DSN', env.SENTRY_DSN ? [env.SENTRY_DSN] : []],
+    ['CORS_ORIGINS', corsOrigins],
+  ];
+  const issues = urls
+    .filter(([, values]) => !values.every(isSecureUrl))
+    .map(([variable]) => ({ variable, message: 'debe usar https' }));
+  if (issues.length > 0) throw new EnvValidationError(issues);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CSV_BOM, toCsv } from './csv';
+import { CSV_BOM, csvHeader, csvRows, toCsv } from './csv';
 
 type Row = { name: string; units: number; totalCents: number; note: string | null };
 
@@ -47,5 +47,37 @@ describe('toCsv', () => {
 
   it('sin filas deja solo los encabezados', () => {
     expect(toCsv([], columns)).toBe(`${CSV_BOM}Producto;Unidades;Total (Bs);Nota\r\n`);
+  });
+});
+
+// SPEC-reports-worker RW-D7: el CSV se arma por partes (encabezado + páginas) con la misma salida.
+describe('csvHeader y csvRows', () => {
+  const rows: Row[] = [
+    { name: 'Salteña', units: 3, totalCents: 1250, note: null },
+    { name: '=1+1', units: 1, totalCents: -5, note: 'a;b' },
+    { name: 'Té "frío"', units: 2, totalCents: 123456789, note: 'x\ny' },
+  ];
+  const headers = columns.map((c) => c.header);
+  const formats = columns.map((c) => c.format);
+  const cells = (part: Row[]) => part.map((r) => columns.map((c) => c.value(r)));
+
+  it('csvHeader lleva el BOM y la fila de encabezados', () => {
+    expect(csvHeader(headers)).toBe(`${CSV_BOM}Producto;Unidades;Total (Bs);Nota\r\n`);
+  });
+
+  it('encabezado + filas por páginas es igual a toCsv de todas las filas', () => {
+    const byPages =
+      csvHeader(headers) +
+      csvRows(cells(rows.slice(0, 1)), formats) +
+      csvRows(cells(rows.slice(1)), formats);
+    expect(byPages).toBe(toCsv(rows, columns));
+  });
+
+  it('una página vacía no agrega nada', () => {
+    expect(csvRows([], formats)).toBe('');
+  });
+
+  it('aplica el formato de dinero por posición de columna', () => {
+    expect(csvRows([[1250, 1250]], ['money', undefined])).toBe('12,50;1250\r\n');
   });
 });

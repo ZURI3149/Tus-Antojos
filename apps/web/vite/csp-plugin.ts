@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite';
+import { insecureUrlVariables } from '../src/lib/secure-env.ts';
 
 /** Orígenes externos con los que habla la web (SPEC-tls TL-D4). */
 export interface CspOrigins {
@@ -74,7 +75,7 @@ export function injectCsp(html: string, origins: CspOrigins): string {
 }
 
 /**
- * Inserta la CSP en `index.html` solo al compilar: `vercel.json` no puede leer variables de
+ * Valida que las URLs usen https (TL-D1) e inserta la CSP en `index.html` solo al compilar: `vercel.json` no puede leer variables de
  * entorno, y en `vite dev` rompería el HMR (scripts en línea y WebSocket de Vite).
  */
 export function cspPlugin(): Plugin {
@@ -83,7 +84,13 @@ export function cspPlugin(): Plugin {
     name: 'tus-antojos:csp',
     apply: 'build',
     configResolved(config) {
-      origins = cspOrigins(config.env as EnvSource);
+      const env = config.env as EnvSource;
+      // URLs https obligatorias (SPEC-tls TL-D1): falla el build de Vercel, no la app publicada.
+      const insecure = insecureUrlVariables(env);
+      if (insecure.length > 0) {
+        throw new Error(`Build sin cifrar: ${insecure.join(', ')} debe usar https`);
+      }
+      origins = cspOrigins(env);
     },
     transformIndexHtml(html) {
       return origins ? injectCsp(html, origins) : html;

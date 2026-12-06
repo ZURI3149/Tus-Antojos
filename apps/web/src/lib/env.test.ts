@@ -49,4 +49,29 @@ describe('parseWebEnv', () => {
       /service_role/,
     );
   });
+
+  describe('en producción (TL-02)', () => {
+    it('rechaza una URL http remota y nombra la variable', () => {
+      expect(() =>
+        parseWebEnv({ ...valid, PROD: true, VITE_API_URL: 'http://api.example.com' }),
+      ).toThrow(/VITE_API_URL debe usar https/);
+    });
+
+    it('acepta https y http con hosts locales', () => {
+      expect(() =>
+        parseWebEnv({
+          ...valid,
+          PROD: true,
+          VITE_SUPABASE_URL: 'https://abc.supabase.co',
+        }),
+      ).not.toThrow();
+      expect(() => parseWebEnv({ ...valid, PROD: true })).not.toThrow();
+    });
+
+    it('en desarrollo acepta http remoto (pnpm dev:https usa la IP local)', () => {
+      expect(() =>
+        parseWebEnv({ ...valid, PROD: false, VITE_API_URL: 'http://192.168.1.20:3000' }),
+      ).not.toThrow();
+    });
+  });
 });

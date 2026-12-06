@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { insecureUrlVariables } from './secure-env';
 
 const url = z.url().transform((value) => value.replace(/\/+$/, ''));
 
@@ -46,6 +47,11 @@ export function parseWebEnv(source: Record<string, unknown>): WebEnv {
     throw new Error(`Variables de entorno de la web inválidas o faltantes: ${names.join(', ')}`);
   }
   const env = result.data;
+  // Segunda defensa: el build ya falla con URLs inseguras (vite/csp-plugin.ts, TL-D1).
+  if (source.PROD === true) {
+    const insecure = insecureUrlVariables(source);
+    if (insecure.length > 0) throw new Error(`${insecure.join(', ')} debe usar https`);
+  }
   if (looksLikeSecretKey(env.VITE_SUPABASE_ANON_KEY)) {
     throw new Error(
       'VITE_SUPABASE_ANON_KEY contiene una clave secreta (service_role). Usa la clave pública (anon/publishable).',

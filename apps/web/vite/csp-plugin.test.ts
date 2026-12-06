@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildCsp, cspOrigins, injectCsp } from './csp-plugin';
+import type { ResolvedConfig } from 'vite';
+import { buildCsp, cspOrigins, cspPlugin, injectCsp } from './csp-plugin';
 
 const prodEnv = {
   VITE_API_URL: 'https://api.up.railway.app/',
@@ -101,5 +102,39 @@ describe('injectCsp', () => {
 
   it('falla si el HTML no tiene head', () => {
     expect(() => injectCsp('<p>hola</p>', origins)).toThrow(/head/);
+  });
+});
+
+describe('cspPlugin: URLs seguras en el build (TL-02)', () => {
+  function resolve(env: Record<string, string>) {
+    const plugin = cspPlugin();
+    const hook = plugin.configResolved as (config: ResolvedConfig) => void;
+    return () => hook.call({} as never, { env } as unknown as ResolvedConfig);
+  }
+
+  it('falla el build con una URL http remota y nombra la variable', () => {
+    expect(resolve({ ...prodEnv, VITE_API_URL: 'http://api.example.com' })).toThrow(
+      /VITE_API_URL debe usar https/,
+    );
+  });
+
+  it('nombra todas las variables inseguras', () => {
+    expect(
+      resolve({
+        VITE_API_URL: 'http://api.example.com',
+        VITE_SUPABASE_URL: 'http://abc.supabase.co',
+        VITE_SENTRY_DSN: '',
+      }),
+    ).toThrow(/VITE_SUPABASE_URL, VITE_API_URL debe usar https/);
+  });
+
+  it('acepta https y http con hosts locales (build de los E2E)', () => {
+    expect(resolve(prodEnv)).not.toThrow();
+    expect(
+      resolve({
+        VITE_API_URL: 'http://localhost:3100',
+        VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      }),
+    ).not.toThrow();
   });
 });

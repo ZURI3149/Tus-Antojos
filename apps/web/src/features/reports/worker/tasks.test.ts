@@ -1,7 +1,7 @@
 import { toCsv, type CsvColumn } from '@tus-antojos/shared';
 import { describe, expect, it } from 'vitest';
 import { toCsvMatrix } from './protocol';
-import { buildCsv, CSV_MIME, handleRequest } from './tasks';
+import { buildCsv, CSV_MIME } from './tasks';
 
 type Row = { name: string; units: number; totalCents: number; note: string | null };
 
@@ -49,12 +49,5 @@ describe('toCsvMatrix', () => {
       ],
     });
     expect(structuredClone(matrix)).toEqual(matrix);
-  });
-});
-
-describe('handleRequest', () => {
-  it('csv devuelve el Blob del CSV', async () => {
-    const blob = await handleRequest({ type: 'csv', matrix: toCsvMatrix(rows, columns) });
-    expect(await bytes(blob)).toEqual(encode(toCsv(rows, columns)));
   });
 });

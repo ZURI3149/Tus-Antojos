@@ -47,6 +47,8 @@ La clave **pública** de Supabase (_publishable_ `sb_publishable_…` o _anon_) 
 | `SUPABASE_JWKS_URL`, `SUPABASE_JWT_ISSUER` | Solo si usas un dominio propio para Auth                                             | No                          |
 | `PORT`                                     | **No la definas**: Railway la inyecta y la API la usa                                | —                           |
 
+> Con `NODE_ENV=production`, toda URL (`SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_JWT_ISSUER`, `SENTRY_DSN` y cada origen de `CORS_ORIGINS`) debe ser `https://`: si no, la API no arranca y el log nombra la variable. El healthcheck `/health` no se redirige a https; el resto de las peticiones por `http` reciben `308`.
+
 ### Vercel (web)
 
 | Variable                  | Valor                                                                             | Obligatoria |
@@ -61,6 +63,7 @@ La clave **pública** de Supabase (_publishable_ `sb_publishable_…` o _anon_) 
 
 > Las variables `VITE_*` se incrustan **al compilar**. Si cambias una, vuelve a desplegar.
 > La web rechaza al arrancar una clave secreta pegada por error en `VITE_SUPABASE_ANON_KEY`.
+> `VITE_SUPABASE_URL`, `VITE_API_URL` y `VITE_SENTRY_DSN` deben ser `https://`: si no, **falla el build** de Vercel ("Build sin cifrar: … debe usar https"). La CSP de la web se arma con esas mismas URLs al compilar.
 
 ### GitHub Actions
 
@@ -185,3 +188,4 @@ Verificación:
 - [ ] Crea un cajero desde _Administración → Usuarios_; el cajero inicia sesión y llega a _Caja_.
 - [ ] Cambiar el rol y desactivar a ese cajero funciona (§2.6).
 - [ ] Un error forzado aparece en Sentry con `release` y `request_id`.
+- [ ] `curl -sI https://<web>` y `curl -sI https://<api>/health` muestran `Strict-Transport-Security`; la web trae la meta `Content-Security-Policy` en el HTML y `curl -sI http://<api>/orders` redirige con `308` a https (SPEC-tls TL-10).

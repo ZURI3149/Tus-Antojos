@@ -106,10 +106,19 @@ describe('injectCsp', () => {
 });
 
 describe('cspPlugin: URLs seguras en el build (TL-02)', () => {
-  function resolve(env: Record<string, string>) {
+  const warnings: string[] = [];
+  const logger = { warn: (message: string) => warnings.push(message) };
+
+  function build(env: Record<string, string>) {
     const plugin = cspPlugin();
-    const hook = plugin.configResolved as (config: ResolvedConfig) => void;
-    return () => hook.call({} as never, { env } as unknown as ResolvedConfig);
+    const configResolved = plugin.configResolved as (config: ResolvedConfig) => void;
+    const transform = plugin.transformIndexHtml as (html: string) => string;
+    configResolved.call({} as never, { env, logger } as unknown as ResolvedConfig);
+    return transform('<html><head><meta charset="UTF-8" /></head></html>');
+  }
+
+  function resolve(env: Record<string, string>) {
+    return () => build(env);
   }
 
   it('falla el build con una URL http remota y nombra la variable', () => {
@@ -136,5 +145,30 @@ describe('cspPlugin: URLs seguras en el build (TL-02)', () => {
         VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
       }),
     ).not.toThrow();
+  });
+
+  // CI compila sin variables VITE_* (solo comprueba que compila): ese build no sirve para
+  // usar la app (parseWebEnv la detiene al arrancar), así que no lleva CSP pero no falla.
+  it('sin VITE_API_URL ni VITE_SUPABASE_URL compila sin CSP y avisa', () => {
+    warnings.length = 0;
+    const html = build({});
+    expect(html).not.toContain('Content-Security-Policy');
+    expect(warnings).toEqual([expect.stringMatching(/sin CSP.*VITE_API_URL, VITE_SUPABASE_URL/)]);
+  });
+
+  it('si falta solo una de las dos también compila sin CSP y la nombra', () => {
+    warnings.length = 0;
+    const html = build({ VITE_API_URL: 'https://api.up.railway.app' });
+    expect(html).not.toContain('Content-Security-Policy');
+    expect(warnings[0]).toMatch(/sin CSP.*VITE_SUPABASE_URL/);
+    expect(warnings[0]).not.toMatch(/VITE_API_URL/);
+  });
+
+  it('una URL presente pero mal escrita sigue fallando', () => {
+    expect(resolve({ ...prodEnv, VITE_SUPABASE_URL: 'no-es-url' })).toThrow(/VITE_SUPABASE_URL/);
+  });
+
+  it('con las dos URLs inserta la CSP', () => {
+    expect(build(prodEnv)).toContain('Content-Security-Policy');
   });
 });

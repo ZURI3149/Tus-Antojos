@@ -13,6 +13,9 @@ export interface CspOrigins {
 
 type EnvSource = Record<string, string | undefined>;
 
+/** Sin ellas no hay CSP posible (y la app no arranca). */
+const REQUIRED_ORIGINS = ['VITE_API_URL', 'VITE_SUPABASE_URL'] as const;
+
 function originOf(env: EnvSource, name: string): URL {
   const value = env[name];
   try {
@@ -89,6 +92,16 @@ export function cspPlugin(): Plugin {
       const insecure = insecureUrlVariables(env);
       if (insecure.length > 0) {
         throw new Error(`Build sin cifrar: ${insecure.join(', ')} debe usar https`);
+      }
+      // Sin estas URLs el build no sirve para usar la app (parseWebEnv la detiene al arrancar);
+      // pasa en el CI, que solo comprueba que compila. Se compila sin CSP y se avisa.
+      const missing = REQUIRED_ORIGINS.filter((name) => !env[name]);
+      if (missing.length > 0) {
+        config.logger.warn(
+          `[csp] Build sin CSP: faltan ${missing.join(', ')}. Sirve para comprobar que compila, no para desplegar.`,
+        );
+        origins = undefined;
+        return;
       }
       origins = cspOrigins(env);
     },

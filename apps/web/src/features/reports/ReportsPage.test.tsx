@@ -486,6 +486,24 @@ describe('Exportar detalle (CSV)', () => {
     expect(reports.detailExports[1]!.signal?.aborted).toBe(true);
   });
 
+  // RW-07: la exportación sigue mientras se mira otra pestaña.
+  it('cambiar de pestaña no cancela la exportación y el avance sigue visible', async () => {
+    const dl = stubDownloads();
+    const { user, reports } = open();
+    await table('Ventas por día');
+
+    await user.click(exportButton());
+    const job = reports.detailExports[0]!;
+    await user.click(screen.getByRole('tab', { name: 'Caja' }));
+    act(() => job.progress(2_000, 5_000));
+
+    expect(job.signal?.aborted).toBe(false);
+    expect(screen.getByRole('progressbar', { name: 'Avance de la exportación' })).toBeVisible();
+    act(() => job.finish());
+    await waitFor(() => expect(dl.downloads).toHaveLength(1));
+    dl.restore();
+  });
+
   it('si falla muestra el error y deja reintentar', async () => {
     const { user, reports } = open();
     await table('Ventas por día');

@@ -14,9 +14,9 @@ const count = new Intl.NumberFormat('es-BO');
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
 
 /**
- * Exportar detalle (CSV) (SPEC-reports-worker RW-D8, RW-06): una fila por producto vendido,
+ * Exportar detalle (CSV) (SPEC-reports-worker RW-D8, RW-06, RW-07): una fila por producto vendido,
  * leída por páginas en el worker. Muestra el avance y se puede cancelar; cambiar el rango o
- * salir de la página la cancela. Una sola a la vez.
+ * salir de la página la cancela; cambiar de pestaña no. Una sola a la vez.
  */
 export function OrderDetailExport({ range }: { range: ReportRange }) {
   const reader = useReportsReader();

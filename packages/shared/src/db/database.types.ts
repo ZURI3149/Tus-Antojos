@@ -950,6 +950,35 @@ export type Database = {
           value_cents: number;
         }[];
       };
+      report_order_lines: {
+        Args: {
+          p_after_line_no: number;
+          p_after_order_id: string;
+          p_from: string;
+          p_limit: number;
+          p_to: string;
+        };
+        Returns: {
+          business_date: string;
+          cancel_reason: string;
+          cashier_name: string;
+          created_at: string;
+          created_offline: boolean;
+          line_no: number;
+          line_total_cents: number;
+          order_id: string;
+          order_number: number;
+          order_total_cents: number;
+          payment_method: Database['public']['Enums']['payment_method'];
+          product_name: string;
+          promotion_name: string;
+          quantity: number;
+          status: Database['public']['Enums']['order_status'];
+          unit_discount_cents: number;
+          unit_price_cents: number;
+        }[];
+      };
+      report_order_lines_count: { Args: { p_from: string; p_to: string }; Returns: number };
       report_sales_by_day: {
         Args: { p_from: string; p_to: string };
         Returns: {

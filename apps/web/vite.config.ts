@@ -87,6 +87,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
+    // Worker de reportes como módulo ES (SPEC-reports-worker RW-D1), igual que la app.
+    worker: { format: 'es' },
     server: { port: 5173, strictPort: true, ...lan?.server },
     preview: lan?.preview,
     test: {

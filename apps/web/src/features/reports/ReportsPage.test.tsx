@@ -179,7 +179,10 @@ describe('ReportsPage', () => {
     await table('Ventas por producto');
     await user.click(screen.getByRole('button', { name: 'Exportar CSV: Ventas por producto' }));
 
-    expect(downloads).toEqual(['ventas-por-producto_2026-11-30_2026-11-30.csv']);
+    // El archivo se arma en el worker (en jsdom, por el respaldo): llega después del clic.
+    await waitFor(() =>
+      expect(downloads).toEqual(['ventas-por-producto_2026-11-30_2026-11-30.csv']),
+    );
     // `Blob.text()` quita el BOM al decodificar: se comprueban los bytes.
     const bytes = new Uint8Array(await blobs[0]!.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);

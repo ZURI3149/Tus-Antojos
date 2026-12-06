@@ -72,14 +72,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /offline\.spec\.ts/,
+      testIgnore: /(offline|csp)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
-      // En dev (vite) el service worker está apagado: sin él, recargar sin red falla. Este
+      // En dev (vite) el service worker está apagado y no hay CSP (SPEC-tls TL-D4). Este
       // proyecto usa el build de producción servido con `vite preview` (CE-06, CE-13).
       name: 'offline',
-      testMatch: /offline\.spec\.ts/,
+      testMatch: /(offline|csp)\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         baseURL: `http://localhost:${OFFLINE_PORT}`,

@@ -7,10 +7,14 @@ tasks/
 node_modules/
 dist/
 dist-e2e-offline/
+dist-https/
 build/
 coverage/
 *.tsbuildinfo
 .turbo/
+
+# Certificados y CA local de mkcert (`pnpm dev:https`): incluye claves privadas
+certs/
 
 # Entorno (solo se versionan los .env.example)
 .env

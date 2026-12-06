@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "nest start --watch",
+    "dev:https": "nest start --watch",
     "build": "nest build",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",

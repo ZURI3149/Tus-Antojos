@@ -90,3 +90,49 @@ export async function restoreSeedUsers(): Promise<void> {
     ]);
   }
 }
+
+export type JoinResult = {
+  status: 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED';
+  channel: ReturnType<Client['channel']>;
+  /** Mensajes recibidos por evento de Broadcast. */
+  received: Record<string, unknown[]>;
+};
+
+/**
+ * Se une a un canal de Realtime con la sesión del cliente (como la web, SPEC-orders-realtime
+ * RT-D1) y escucha los eventos de Broadcast pedidos. Resuelve con el primer estado final.
+ */
+export async function joinChannel(
+  client: Client,
+  topic: string,
+  { events = [] as string[], isPrivate = true, presenceKey = '' } = {},
+): Promise<JoinResult> {
+  await client.realtime.setAuth();
+  const channel = client.channel(topic, {
+    config: { private: isPrivate, presence: { key: presenceKey } },
+  });
+  // Realtime solo activa Presence si hay un oyente registrado antes de suscribirse.
+  if (presenceKey) channel.on('presence', { event: 'sync' }, () => {});
+  const received: Record<string, unknown[]> = {};
+  for (const event of events) {
+    received[event] = [];
+    channel.on('broadcast', { event }, ({ payload }) => received[event]!.push(payload));
+  }
+  const status = await new Promise<JoinResult['status']>((resolve) => {
+    channel.subscribe((s) => {
+      if (s !== 'SUBSCRIBED' && s !== 'CHANNEL_ERROR' && s !== 'TIMED_OUT' && s !== 'CLOSED')
+        return;
+      resolve(s);
+    }, 10_000);
+  });
+  return { status, channel, received };
+}
+
+/** Espera hasta que `check` sea verdadero (o falla a los `timeoutMs`). */
+export async function waitUntil(check: () => boolean, timeoutMs = 5_000): Promise<void> {
+  const started = Date.now();
+  while (!check()) {
+    if (Date.now() - started > timeoutMs) throw new Error('waitUntil: se acabó el tiempo');
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}

@@ -70,3 +70,55 @@ export async function openAs(
   await expectRealtimeConnected(page);
   return page;
 }
+
+/**
+ * Realtime recibe los avisos de la base por replicación y, tras arrancar o un rato sin canales,
+ * tarda unos segundos en engancharla: los primeros avisos se pierden aunque el canal ya esté
+ * conectado (en producción lo cubren el sondeo de 15 s y la recarga al reconectar). Antes de
+ * medir, crea pedidos por la API hasta que el aviso de uno llegue a un cliente de la cocina.
+ * Devuelve los `clientOrderId` creados, para anularlos.
+ */
+export async function warmUpOrdersRealtime(timeoutMs = 30_000): Promise<string[]> {
+  const client = createClient(env('E2E_SUPABASE_URL'), env('E2E_SUPABASE_ANON_KEY'), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error } = await client.auth.signInWithPassword({
+    email: SEED_USERS.cocina.email,
+    password: SEED_PASSWORD,
+  });
+  if (error) throw new Error('No se pudo iniciar sesión como cocina');
+  await client.realtime.setAuth();
+
+  const seen = new Set<number>();
+  const channel = client
+    .channel('pedidos', { config: { private: true } })
+    .on('broadcast', { event: 'pedido' }, ({ payload }) =>
+      seen.add((payload as { orderNumber: number }).orderNumber),
+    );
+  await new Promise<void>((resolve, reject) =>
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') resolve();
+      else if (status !== 'CLOSED') reject(new Error(`Realtime: ${status}`));
+    }),
+  );
+
+  const created: string[] = [];
+  try {
+    const token = await cashierToken();
+    const cono = await productId('Cono simple');
+    const started = Date.now();
+    while (Date.now() - started < timeoutMs) {
+      const clientOrderId = crypto.randomUUID();
+      created.push(clientOrderId);
+      const { orderNumber } = await createOrder(token, cono, clientOrderId, 'E2E-WARMUP');
+      const sent = Date.now();
+      while (Date.now() - sent < 2_000) {
+        if (seen.has(orderNumber)) return created;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    }
+    throw new Error('Realtime no entregó ningún aviso de pedidos');
+  } finally {
+    await client.removeChannel(channel);
+  }
+}

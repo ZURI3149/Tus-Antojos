@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { cancelOrdersByClientId } from './orders-cleanup';
-import { cashierToken, createOrder, openAs, productId } from './orders-api';
+import { cashierToken, createOrder, openAs, productId, warmUpOrdersRealtime } from './orders-api';
 
 /**
  * CE-07: la cocina ve un pedido nuevo en < 2 s (p95) tras su creación, y los cambios
@@ -23,6 +23,12 @@ function p95(values: number[]): number {
 
 test.describe('CE-07: cocina en tiempo real', () => {
   const created: string[] = [];
+
+  // Canal caliente antes de medir (ver warmUpOrdersRealtime).
+  test.beforeAll(async () => {
+    test.setTimeout(60_000);
+    await cancelOrdersByClientId(await warmUpOrdersRealtime());
+  });
 
   test.afterEach(async () => {
     await cancelOrdersByClientId(created.splice(0));

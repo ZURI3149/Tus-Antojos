@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { cancelOrdersByClientId } from './orders-cleanup';
-import { cashierToken, createOrder, openAs, productId } from './orders-api';
+import { cashierToken, createOrder, openAs, productId, warmUpOrdersRealtime } from './orders-api';
 
 /**
  * SPEC-orders-realtime RT-04 a RT-07 y RT-09: caja y cocina en navegadores aparte, contra
@@ -27,6 +27,12 @@ async function newOrder(): Promise<number> {
 }
 
 const status = (page: Page, name: string | RegExp) => page.getByRole('status', { name });
+
+// Canal caliente antes de medir (ver warmUpOrdersRealtime).
+test.beforeAll(async () => {
+  test.setTimeout(60_000);
+  await cancelOrdersByClientId(await warmUpOrdersRealtime());
+});
 
 test.afterEach(async () => {
   await cancelOrdersByClientId(created.splice(0));

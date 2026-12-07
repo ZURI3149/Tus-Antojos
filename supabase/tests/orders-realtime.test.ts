@@ -11,6 +11,7 @@ import {
   waitUntil,
   type Client,
   type JoinResult,
+  warmUpBroadcast,
 } from './helpers.js';
 import { ordersFixtures } from './orders-fixtures.js';
 
@@ -58,6 +59,7 @@ const changesFor = (r: JoinResult, id: string) =>
 beforeAll(async () => {
   service = serviceClient();
   productId = (await fx.product(await fx.category())).id;
+  await warmUpBroadcast(TOPIC);
 });
 
 afterEach(async () => {

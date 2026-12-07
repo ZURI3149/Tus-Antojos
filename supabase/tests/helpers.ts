@@ -136,3 +136,29 @@ export async function waitUntil(check: () => boolean, timeoutMs = 5_000): Promis
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
 }
+
+/**
+ * Realtime recibe los `realtime.send` de la base por replicación, y tras arrancar (o después
+ * de un rato sin canales) tarda unos segundos en engancharla: los primeros avisos se pierden
+ * aunque el canal ya esté `SUBSCRIBED`. Envía un aviso de prueba cada medio segundo hasta que
+ * llegue, para medir después con el canal caliente.
+ */
+export async function warmUpBroadcast(topic: string, timeoutMs = 30_000): Promise<void> {
+  const client = await signedInClient('cocina');
+  const { status, channel, received } = await joinChannel(client, topic, {
+    events: ['calentamiento'],
+  });
+  try {
+    if (status !== 'SUBSCRIBED') throw new Error(`warmUpBroadcast: canal ${status}`);
+    const started = Date.now();
+    while (received.calentamiento!.length === 0) {
+      if (Date.now() - started > timeoutMs) {
+        throw new Error('warmUpBroadcast: Realtime no entregó ningún aviso de la base');
+      }
+      await sql(`select realtime.send('{}'::jsonb, 'calentamiento', $1, true)`, [topic]);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  } finally {
+    await channel.unsubscribe();
+  }
+}

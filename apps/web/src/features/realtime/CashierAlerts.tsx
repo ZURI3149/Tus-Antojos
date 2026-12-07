@@ -20,6 +20,8 @@ export function CashierAlerts() {
       id,
       duration: Infinity,
       closeButton: true,
+      // Arriba a la derecha: no tapan los indicadores de la franja ni el centro de la pantalla.
+      position: 'top-right',
       action: { label: 'Ver pedidos', onClick: () => void navigate('/caja/pedidos') },
     });
   };

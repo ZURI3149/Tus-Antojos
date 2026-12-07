@@ -54,6 +54,15 @@ describe('avisos de la cocina en la caja', () => {
     );
   });
 
+  it('los avisos salen arriba a la derecha, sin tapar la franja del centro', async () => {
+    const { realtime } = await open('/caja');
+    act(() => realtime.signal(llamar));
+    const text = await screen.findByText('Cocina: Pedido #2 — Falta un producto');
+    const list = text.closest('[data-sonner-toaster]');
+    expect(list).toHaveAttribute('data-y-position', 'top');
+    expect(list).toHaveAttribute('data-x-position', 'right');
+  });
+
   it('"Pedido listo" aparece en /caja/pedidos y "Ver pedidos" lleva a la lista', async () => {
     const { realtime, user } = await open('/caja');
     act(() => realtime.orderChange(listo));

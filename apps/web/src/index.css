@@ -191,3 +191,12 @@
     @apply font-heading text-xs tracking-wider text-muted-foreground uppercase;
   }
 }
+
+/*
+ * Avisos de la caja arriba a la derecha (CashierAlerts): debajo de la franja roja y de la
+ * cabecera, para no tapar "Sonido", el rol ni "Cerrar sesión". Fuera de @layer: sonner inyecta
+ * sus estilos sin capa y una regla dentro de una capa nunca le ganaría.
+ */
+[data-sonner-toaster][data-y-position='top'][data-x-position='right'] {
+  top: calc(var(--offset-top) + 6rem);
+}

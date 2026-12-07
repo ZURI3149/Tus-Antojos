@@ -2,6 +2,7 @@ import { CALL_REASON_LABELS } from '@tus-antojos/shared';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
+import { useSound } from './sound-state';
 import { useOrderChangeListener, useSignalListener } from './use-signals';
 
 /**
@@ -11,14 +12,17 @@ import { useOrderChangeListener, useSignalListener } from './use-signals';
 export function CashierAlerts() {
   const navigate = useNavigate();
   const announcedReady = useRef(new Set<string>());
+  const { notify } = useSound();
 
-  const alert = (id: string, message: string) =>
+  const alert = (id: string, message: string) => {
+    notify();
     toast.info(message, {
       id,
       duration: Infinity,
       closeButton: true,
       action: { label: 'Ver pedidos', onClick: () => void navigate('/caja/pedidos') },
     });
+  };
 
   useSignalListener((signal) => {
     if (signal.kind !== 'llamar') return;

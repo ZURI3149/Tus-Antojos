@@ -5,7 +5,12 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { notifyOrderError, useAdvanceOrderStatus, useOrders } from '@/features/pos/api';
 import { toBoliviaDate } from '@/features/pos/format';
-import { useRushedOrders } from '@/features/realtime/use-signals';
+import { useSound } from '@/features/realtime/sound-state';
+import {
+  useOrderChangeListener,
+  useRushedOrders,
+  useSignalListener,
+} from '@/features/realtime/use-signals';
 import { KitchenOrderCard } from './KitchenOrderCard';
 
 type KitchenFilterTab = 'todos' | 'pendiente' | 'en_preparacion' | 'listo';
@@ -24,6 +29,14 @@ export function KitchenPage() {
   const [pendingActionOrderId, setPendingActionOrderId] = useState<string | null>(null);
 
   const advanceMutation = useAdvanceOrderStatus();
+  // Suena con un pedido nuevo y con "Apurar" (SPEC-orders-realtime RT-D6).
+  const { notify } = useSound();
+  useOrderChangeListener((change) => {
+    if (change.previousStatus === null) notify();
+  });
+  useSignalListener((signal) => {
+    if (signal.kind === 'apurar') notify();
+  });
   const { isRushed, announcement } = useRushedOrders(
     (orderId) => allOrders.find((o) => o.id === orderId)?.status,
   );

@@ -18,7 +18,26 @@ export interface FakeConnection extends RealtimeConnection {
  * Desde la prueba: `status()`, `orderChange()`, `signal()`, `presence()` emiten hacia la app;
  * `connections` muestra lo que la app abrió, registró y envió.
  */
-export function createFakeOrdersRealtime({ autoConnect = true } = {}) {
+/** Reproductor falso: cuenta lo que sonó; `blocked` imita un navegador sin interacción previa. */
+export function createFakeChime({ blocked = false } = {}) {
+  const chime = {
+    plays: 0,
+    blocked,
+    play: vi.fn(() => {
+      if (chime.blocked) return false;
+      chime.plays++;
+      return true;
+    }),
+    unlock: vi.fn(async () => {
+      chime.blocked = false;
+      return true;
+    }),
+  };
+  return chime;
+}
+
+export function createFakeOrdersRealtime({ autoConnect = true, blocked = false } = {}) {
+  const chime = createFakeChime({ blocked });
   const connections: FakeConnection[] = [];
   const current = () => connections.filter((c) => !c.closed);
 
@@ -49,6 +68,7 @@ export function createFakeOrdersRealtime({ autoConnect = true } = {}) {
 
   return {
     service,
+    chime,
     connections,
     status(status: ChannelStatus) {
       for (const c of current()) c.handlers.onStatus(status);

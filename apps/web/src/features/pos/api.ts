@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import {
   orderRuleMessage,
   type AdvanceOrderStatusInput,
@@ -35,21 +34,17 @@ export function describeOrderError(error: ApiError): string {
 
 export const notifyOrderError = (error: unknown) => notifyError(error, describeOrderError);
 
-/** Respaldo por si Realtime se cae o no está disponible. */
+/** Respaldo por si el canal de Realtime se cae o no está disponible. */
 const LIVE_ORDERS_FALLBACK_POLL_MS = 15_000;
 
+/**
+ * Pedidos; con `live`, además de la invalidación que hace el canal `pedidos` con cada cambio
+ * (OrdersRealtimeProvider, SPEC-orders-realtime RT-D2), se consulta cada 15 s por si el
+ * canal se cae.
+ */
 export function useOrders(filters?: OrdersFilter, options?: { live?: boolean }) {
   const reader = useOrdersReader();
-  const queryClient = useQueryClient();
   const live = options?.live ?? false;
-
-  // Pantallas operativas (cocina, caja): refrescar en cuanto cambia un pedido.
-  useEffect(() => {
-    if (!live || !reader.subscribe) return;
-    return reader.subscribe(() => {
-      void queryClient.invalidateQueries({ queryKey: orderKeys.all });
-    });
-  }, [live, reader, queryClient]);
 
   return useQuery({
     queryKey: orderKeys.list(filters),

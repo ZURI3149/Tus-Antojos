@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { cancelOrdersByClientId, serviceClient } from './orders-cleanup';
-import { SEED_PASSWORD, SEED_USERS, loginAs } from './support';
+import { SEED_PASSWORD, SEED_USERS, expectRealtimeConnected, loginAs } from './support';
 
 /**
  * CE-07: la cocina ve un pedido nuevo en < 2 s (p95) tras su creación, y los cambios
@@ -70,34 +70,13 @@ function p95(values: number[]): number {
   return sorted[Math.ceil(0.95 * sorted.length) - 1]!;
 }
 
-/**
- * Se resuelve cuando Realtime confirma la suscripción a los cambios de Postgres
- * (`networkidle` no mira el WebSocket). Hay que llamarla antes de abrir la pantalla.
- */
-function realtimeSubscribed(page: Page): Promise<void> {
-  return new Promise((resolve) => {
-    page.on('websocket', (ws) => {
-      ws.on('framereceived', ({ payload }) => {
-        if (String(payload).includes('Subscribed to PostgreSQL')) resolve();
-      });
-    });
-  });
-}
-
 /** Abre un navegador aparte con el rol y espera a que su pantalla escuche Realtime. */
 async function openAs(browser: Browser, role: 'cocina' | 'cajero', path?: string): Promise<Page> {
   const context = await browser.newContext();
   const page = await context.newPage();
-  if (path) {
-    await loginAs(page, role);
-    const subscribed = realtimeSubscribed(page);
-    await page.goto(path);
-    await subscribed;
-  } else {
-    const subscribed = realtimeSubscribed(page);
-    await loginAs(page, role);
-    await subscribed;
-  }
+  await loginAs(page, role);
+  if (path) await page.goto(path);
+  await expectRealtimeConnected(page);
   return page;
 }
 

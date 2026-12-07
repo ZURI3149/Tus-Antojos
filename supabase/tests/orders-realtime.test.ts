@@ -138,6 +138,14 @@ describe('RT-01: cambios de pedidos por Broadcast desde la base', () => {
     await waitUntil(() => changesFor(cashier, order.id).length === 1);
     expect(cashier.received.pedido!.length - before).toBe(1);
   });
+
+  it('`orders` ya no está en la publicación de postgres_changes', async () => {
+    const rows = await sql(
+      `select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'orders'`,
+    );
+    expect(rows).toEqual([]);
+  });
 });
 
 describe('RT-02: quién se une al canal `pedidos`', () => {

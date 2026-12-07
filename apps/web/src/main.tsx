@@ -14,6 +14,7 @@ import { createSupabaseInventoryReader } from './features/inventory/reader';
 import { createSupabaseCashSessionsReader } from './features/payments/reader';
 import { createSupabaseOrdersReader } from './features/pos/reader';
 import { createSupabasePromotionsReader } from './features/promotions/reader';
+import { createSupabaseOrdersRealtime } from './features/realtime/supabase-orders-realtime';
 import { createSupabaseReportsReader } from './features/reports/reader';
 import { createApiClient } from './lib/api-client';
 import { openOfflineDb } from './lib/offline/db';
@@ -54,6 +55,7 @@ const services: AppServices = {
     supabaseUrl: getWebEnv().supabaseUrl,
     anonKey: getWebEnv().supabaseAnonKey,
   }),
+  ordersRealtime: createSupabaseOrdersRealtime(supabase),
   outbox: createOutbox(offlineDb),
   snapshots: createSnapshotStore(offlineDb),
   printers: [

@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_CATALOG_PREFIX } from './global-setup';
 import { cancelOrdersByClientId, serviceClient } from './orders-cleanup';
-import { loginAs, watchCsp } from './support';
+import { expectRealtimeConnected, loginAs, watchCsp } from './support';
 
 /**
  * SPEC-tls TL-06 / TL-07: con la CSP del build de producción (meta en index.html, TL-D4) la app
@@ -11,17 +11,6 @@ import { loginAs, watchCsp } from './support';
  */
 
 const PHOTO = fileURLToPath(new URL('./fixtures/producto.png', import.meta.url));
-
-/** Se resuelve cuando Realtime confirma la suscripción (el WebSocket pasó la CSP). */
-function realtimeSubscribed(page: Page): Promise<void> {
-  return new Promise((resolve) => {
-    page.on('websocket', (ws) => {
-      ws.on('framereceived', ({ payload }) => {
-        if (String(payload).includes('Subscribed to PostgreSQL')) resolve();
-      });
-    });
-  });
-}
 
 /** Texto de los tickets que guardó la impresora simulada. */
 function printedTickets(page: Page): Promise<string[]> {
@@ -132,9 +121,8 @@ test.describe('CSP del build de producción', () => {
 
     // Cocina escuchando por Realtime (WebSocket permitido por connect-src).
     const kitchen = await kitchenContext.newPage();
-    const subscribed = realtimeSubscribed(kitchen);
     await loginAs(kitchen, 'cocina');
-    await subscribed;
+    await expectRealtimeConnected(kitchen);
 
     // Caja: impresora simulada y venta en efectivo.
     const cashier = await cashierContext.newPage();

@@ -5,6 +5,12 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { notifyOrderError, useAdvanceOrderStatus, useOrders } from '@/features/pos/api';
 import { toBoliviaDate } from '@/features/pos/format';
+import { useSound } from '@/features/realtime/sound-state';
+import {
+  useOrderChangeListener,
+  useRushedOrders,
+  useSignalListener,
+} from '@/features/realtime/use-signals';
 import { KitchenOrderCard } from './KitchenOrderCard';
 
 type KitchenFilterTab = 'todos' | 'pendiente' | 'en_preparacion' | 'listo';
@@ -23,6 +29,17 @@ export function KitchenPage() {
   const [pendingActionOrderId, setPendingActionOrderId] = useState<string | null>(null);
 
   const advanceMutation = useAdvanceOrderStatus();
+  // Suena con un pedido nuevo y con "Apurar" (SPEC-orders-realtime RT-D6).
+  const { notify } = useSound();
+  useOrderChangeListener((change) => {
+    if (change.previousStatus === null) notify();
+  });
+  useSignalListener((signal) => {
+    if (signal.kind === 'apurar') notify();
+  });
+  const { isRushed, announcement } = useRushedOrders(
+    (orderId) => allOrders.find((o) => o.id === orderId)?.status,
+  );
 
   // Filtrar solo las órdenes activas en la cocina (excluye entregadas y anuladas)
   const activeOrders = useMemo(() => {
@@ -66,6 +83,12 @@ export function KitchenPage() {
 
   return (
     <section className="flex flex-col gap-6">
+      {/* Aviso "¡Apurar!" para lectores de pantalla (RT-05). */}
+      {announcement && (
+        <p role="alert" className="sr-only">
+          {announcement}
+        </p>
+      )}
       {/* Cabecera y controles */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
         <PageHeader
@@ -191,6 +214,7 @@ export function KitchenPage() {
                       order={order}
                       onAdvance={handleAdvance}
                       isPendingAction={pendingActionOrderId === order.id}
+                      rushed={isRushed(order.id, order.status)}
                     />
                   ))}
                 </div>
@@ -225,6 +249,7 @@ export function KitchenPage() {
                       order={order}
                       onAdvance={handleAdvance}
                       isPendingAction={pendingActionOrderId === order.id}
+                      rushed={isRushed(order.id, order.status)}
                     />
                   ))}
                 </div>
@@ -259,6 +284,7 @@ export function KitchenPage() {
                       order={order}
                       onAdvance={handleAdvance}
                       isPendingAction={pendingActionOrderId === order.id}
+                      rushed={isRushed(order.id, order.status)}
                     />
                   ))}
                 </div>

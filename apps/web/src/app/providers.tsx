@@ -17,6 +17,8 @@ import type { SnapshotStore } from '@/lib/offline/snapshots';
 import type { PrinterTransport } from '@/lib/escpos/transports/types';
 import { createQueryClient } from '@/lib/query-client';
 import { OutboxProvider } from './OutboxProvider';
+import { ChimeContext, type Chime } from '@/features/realtime/chime';
+import { OrdersRealtimeContext, type OrdersRealtime } from '@/features/realtime/orders-realtime';
 import { PrintersContext } from './printers-context';
 import { SnapshotsContext } from './snapshots-context';
 
@@ -37,6 +39,9 @@ export interface AppServices extends AuthServices {
   cashSessions: CashSessionsReader;
   /** Reportes del admin (funciones `report_*`, Supabase + RLS). */
   reports: ReportsReader;
+  /** Canal `pedidos` de Realtime (SPEC-orders-realtime). */
+  ordersRealtime: OrdersRealtime;
+  chime: Chime;
   /** Cola de pedidos cobrados sin conexión (IndexedDB). */
   outbox: Outbox;
   /** Última lectura del catálogo para la caja sin red (IndexedDB). */
@@ -65,13 +70,17 @@ export function AppProviders({
                 <OrdersReaderContext.Provider value={services.orders}>
                   <CashSessionsReaderContext.Provider value={services.cashSessions}>
                     <ReportsReaderContext.Provider value={services.reports}>
-                      <SnapshotsContext.Provider value={services.snapshots}>
-                        <PrintersContext.Provider value={services.printers}>
-                          <AuthProvider services={services}>
-                            <OutboxProvider outbox={services.outbox}>{children}</OutboxProvider>
-                          </AuthProvider>
-                        </PrintersContext.Provider>
-                      </SnapshotsContext.Provider>
+                      <OrdersRealtimeContext.Provider value={services.ordersRealtime}>
+                        <ChimeContext.Provider value={services.chime}>
+                          <SnapshotsContext.Provider value={services.snapshots}>
+                            <PrintersContext.Provider value={services.printers}>
+                              <AuthProvider services={services}>
+                                <OutboxProvider outbox={services.outbox}>{children}</OutboxProvider>
+                              </AuthProvider>
+                            </PrintersContext.Provider>
+                          </SnapshotsContext.Provider>
+                        </ChimeContext.Provider>
+                      </OrdersRealtimeContext.Provider>
                     </ReportsReaderContext.Provider>
                   </CashSessionsReaderContext.Provider>
                 </OrdersReaderContext.Provider>

@@ -107,6 +107,24 @@ Reglas de promociones:
 
 **Impresora**: por defecto se imprime con el diálogo del navegador. Si una impresora térmica muestra símbolos raros en lugar de tildes, activar **Solo caracteres básicos**. La conexión directa por USB/serie (Web Serial / WebUSB) está pendiente de conocer el modelo de impresora.
 
+## Caja y cocina en tiempo real
+
+Caja y cocina están conectadas por el canal privado `pedidos` de Supabase Realtime (WebSocket): los pedidos nuevos y sus cambios de estado aparecen en < 2 s sin recargar, y las pantallas se avisan entre sí. Solo pueden unirse usuarios activos con rol; un pedido nunca viaja con montos ni pagos.
+
+| Dónde                                        | Qué se ve                                                                                                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Franja superior (caja y cocina)              | **Tiempo real: conectado**, **Reconectando…** o **sin conexión**; quién hay del otro lado (en la caja **Cocina conectada** o, en ámbar, **Sin pantalla de cocina**; en la cocina **N cajas conectadas**) y el interruptor **Sonido** |
+| `/caja/pedidos`                              | **Apurar** en pedidos pendientes o en preparación: la tarjeta de la cocina se resalta con **¡Apurar!** durante 2 minutos o hasta que cambie de estado. Una vez por pedido cada 60 s                                                  |
+| Tarjeta de cocina                            | **Llamar a caja** con un motivo fijo: "Falta un producto", "Consulta sobre el pedido" o "Pedido listo para recoger"                                                                                                                  |
+| Cualquier pantalla de caja (también `/caja`) | Avisos que quedan hasta cerrarlos: **Cocina: Pedido #N — motivo** y **Pedido #N listo para entregar**, con **Ver pedidos**                                                                                                           |
+| `/admin`                                     | Tarjeta **Pantallas conectadas**: nombre, pantalla y desde qué hora. El admin cuenta como pantalla solo si abre `/caja` o `/cocina`                                                                                                  |
+
+- Cada pestaña cuenta aparte: dos cajas abiertas son "2 cajas conectadas". Al cerrar una pantalla, las demás lo notan en unos segundos.
+- **Apurar** y **Llamar a caja** se desactivan, con el motivo, si no hay nadie del otro lado o si se cortó la conexión.
+- **Sonido**: un tono corto en la cocina con cada pedido nuevo y con "Apurar", y en la caja con cada aviso. Está activado por defecto y cada dispositivo recuerda el interruptor. Si el navegador bloquea el audio aparece **Activar sonido**: un toque lo arregla.
+- **Sin red**: el indicador lo dice y, al volver, la lista se recarga sola. Como respaldo, la lista también se consulta cada 15 s.
+- Detalle técnico: los cambios de pedidos los envía la base (disparador en `orders` con `realtime.send`), los permisos del canal son políticas RLS sobre `realtime.messages` y los mensajes se validan con los esquemas de `packages/shared/src/orders/realtime.ts`.
+
 ## Reportes (administrador)
 
 `/admin/reportes` muestra, para un rango de fechas de Bolivia (por defecto **hoy**; atajos Ayer, Últimos 7 días y Este mes, o desde/hasta a mano, hasta 366 días):

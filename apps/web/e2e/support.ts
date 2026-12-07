@@ -75,3 +75,14 @@ export async function watchCsp(context: BrowserContext): Promise<Violation[]> {
   });
   return violations;
 }
+
+/**
+ * Espera a que la pantalla escuche el canal `pedidos` de Realtime: el indicador de la franja
+ * superior dice "Tiempo real: conectado" (SPEC-orders-realtime RT-D7). `networkidle` no mira
+ * el WebSocket.
+ */
+export async function expectRealtimeConnected(page: Page): Promise<void> {
+  await expect(page.getByRole('status', { name: 'Tiempo real: conectado' })).toBeVisible({
+    timeout: 15_000,
+  });
+}

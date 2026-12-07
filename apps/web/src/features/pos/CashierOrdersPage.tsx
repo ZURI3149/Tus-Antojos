@@ -31,6 +31,8 @@ import { OutboxPanel } from './OutboxPanel';
 import { usePrintTicket } from './use-print-ticket';
 import { ticketFromOrder } from '@/lib/escpos/ticket';
 import { PosNav } from './PosNav';
+import { RushOrderButton } from './RushOrderButton';
+import { useRushOrder } from '@/features/realtime/use-signals';
 
 type FilterTab = 'todos' | OrderStatus;
 
@@ -49,6 +51,7 @@ export function CashierOrdersPage() {
 
   const advanceStatusMutation = useAdvanceOrderStatus();
   const { printTicket } = usePrintTicket();
+  const rush = useRushOrder();
 
   const counts = useMemo(() => {
     const res: Record<FilterTab, number> = {
@@ -236,6 +239,7 @@ export function CashierOrdersPage() {
             const isReady = order.status === 'listo';
             const canDeliver = canTransition(userRole, order.status, 'entregado');
             const userCanCancel = canCancel(userRole, order, userId, today);
+            const canRush = order.status === 'pendiente' || order.status === 'en_preparacion';
 
             return (
               <div
@@ -337,6 +341,7 @@ export function CashierOrdersPage() {
                     <Printer aria-hidden className="size-3.5 mr-1" />
                     Reimprimir
                   </Button>
+                  {canRush && <RushOrderButton order={order} rush={rush} />}
                   {canDeliver && isReady && (
                     <Button
                       type="button"

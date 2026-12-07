@@ -1,3 +1,4 @@
+import { createFakeOrdersRealtime, type FakeOrdersRealtime } from './fake-orders-realtime';
 import type { User } from '@tus-antojos/shared';
 import { vi } from 'vitest';
 import { ApiError, type ApiClient } from '@/lib/api-client';
@@ -33,6 +34,7 @@ export function createFakeApi(
   orders: FakeOrders = createFakeOrders(catalog, promotions),
   payments: FakePayments = createFakePayments(),
   reports: FakeReports = createFakeReports(),
+  realtime: FakeOrdersRealtime = createFakeOrdersRealtime(),
 ) {
   orders.linkPayments(payments);
   payments.linkOrders(orders);
@@ -115,6 +117,7 @@ export function createFakeApi(
     orders,
     payments,
     reports,
+    realtime,
     /** La próxima llamada falla con este error. */
     failNext(error: ApiError) {
       queue.push(error);

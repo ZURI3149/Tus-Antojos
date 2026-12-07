@@ -4,6 +4,7 @@ import { NetworkBadge } from '@/components/network-badge';
 import { useAuth } from '@/features/auth/auth-context';
 import { useProfile } from '@/features/auth/use-profile';
 import { OrdersRealtimeProvider } from '@/features/realtime/OrdersRealtimeProvider';
+import { PresenceBadge } from '@/features/realtime/PresenceBadge';
 import { RealtimeBadge } from '@/features/realtime/RealtimeBadge';
 import { cn } from '@/lib/utils';
 import { ROLE_LABELS, SECTIONS } from './roles';
@@ -15,13 +16,20 @@ export function AppShell() {
   const signOut = useSignOutAndLeave();
   const { pathname } = useLocation();
   if (!profile) return null;
-  // Caja y cocina muestran el estado del canal (RT-D7); en /admin el canal se abre igual.
-  const operational = /^\/(caja|cocina)(\/|$)/.test(pathname);
+  // Caja y cocina muestran el estado del canal (RT-D7) y anuncian su presencia (RT-D3);
+  // en /admin el canal se abre igual, pero el admin no cuenta como pantalla.
+  const screen = /^\/(caja|cocina)(\/|$)/.exec(pathname)?.[1] as 'caja' | 'cocina' | undefined;
 
   const sections = SECTIONS.filter((s) => (s.roles as readonly string[]).includes(profile.role));
 
   return (
-    <OrdersRealtimeProvider>
+    <OrdersRealtimeProvider
+      me={
+        screen
+          ? { screen, name: profile.fullName || session?.user.email || '', role: profile.role }
+          : null
+      }
+    >
       <div className="flex min-h-svh flex-col bg-background">
         {/* Franja superior en rojo: quién está conectado y salida. */}
         <div className="bg-primary text-primary-foreground">
@@ -31,7 +39,8 @@ export function AppShell() {
             </span>
             <div className="ml-auto flex min-w-0 items-center gap-3">
               <NetworkBadge />
-              {operational && <RealtimeBadge />}
+              {screen && <RealtimeBadge />}
+              {screen && <PresenceBadge screen={screen} />}
               <span className="truncate">{profile.fullName || session?.user.email}</span>
               <span
                 data-slot="role-badge"

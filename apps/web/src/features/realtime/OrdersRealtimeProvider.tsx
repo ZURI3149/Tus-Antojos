@@ -1,22 +1,44 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { orderChangeSchema } from '@tus-antojos/shared';
+import { orderChangeSchema, presenceSchema, type AppRole, type Screen } from '@tus-antojos/shared';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { orderKeys } from '@/features/pos/api';
 import { useNetworkStatus } from '@/lib/offline/use-network-status';
 import { useOrdersRealtimeService, type RealtimeConnection } from './orders-realtime';
-import { OrdersRealtimeStateContext, type RealtimeStatus } from './realtime-state';
+import {
+  OrdersRealtimeStateContext,
+  type ConnectedScreen,
+  type RealtimeStatus,
+} from './realtime-state';
+
+/** Lo que esta pestaña anuncia en el canal; `null` si no es caja ni cocina. */
+export interface OwnScreen {
+  screen: Screen;
+  name: string;
+  role: AppRole;
+}
+
+const NO_SCREENS: ConnectedScreen[] = [];
 
 /**
  * Abre el canal `pedidos` una vez por pestaña (SPEC-orders-realtime RT-D8) y lo cierra al
  * desmontarse (cerrar sesión). Cada cambio de pedido válido invalida las consultas de
- * pedidos; al volver a conectarse tras un corte, también (RT-D7).
+ * pedidos; al volver a conectarse tras un corte, también (RT-D7). Registra la presencia de
+ * la pestaña (`me`) cada vez que se conecta y la retira al salir de caja o cocina (RT-D3).
  */
-export function OrdersRealtimeProvider({ children }: { children: ReactNode }) {
+export function OrdersRealtimeProvider({
+  me,
+  children,
+}: {
+  me: OwnScreen | null;
+  children: ReactNode;
+}) {
   const service = useOrdersRealtimeService();
   const queryClient = useQueryClient();
   const online = useNetworkStatus();
   const [channel, setChannel] = useState<Exclude<RealtimeStatus, 'offline'>>('connecting');
+  const [screens, setScreens] = useState<ConnectedScreen[]>([]);
   const current = useRef<RealtimeConnection | null>(null);
+  const since = useRef<{ screen: Screen; at: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,7 +62,15 @@ export function OrdersRealtimeProvider({ children }: { children: ReactNode }) {
         if (active && orderChangeSchema.safeParse(payload).success) refresh();
       },
       onSignal() {},
-      onPresence() {},
+      onPresence(entries) {
+        if (!active) return;
+        setScreens(
+          entries.flatMap(({ key, state }) => {
+            const parsed = presenceSchema.safeParse(state);
+            return parsed.success ? [{ ...parsed.data, key }] : [];
+          }),
+        );
+      },
     });
     current.current = conn;
 
@@ -50,6 +80,22 @@ export function OrdersRealtimeProvider({ children }: { children: ReactNode }) {
       conn.close();
     };
   }, [service, queryClient]);
+
+  // Presencia: se (re)registra con cada conexión; un canal nuevo no recuerda la anterior.
+  const screen = me?.screen ?? null;
+  const name = me?.name ?? '';
+  const role = me?.role ?? null;
+  useEffect(() => {
+    const conn = current.current;
+    if (channel !== 'connected' || !conn) return;
+    if (!screen || !role) {
+      since.current = null;
+      void conn.track(null);
+      return;
+    }
+    if (since.current?.screen !== screen) since.current = { screen, at: new Date().toISOString() };
+    void conn.track({ screen, name, role, since: since.current.at });
+  }, [channel, screen, name, role]);
 
   // Envoltura estable: delega en el canal abierto de esta pestaña.
   const connection = useMemo<RealtimeConnection>(
@@ -62,7 +108,11 @@ export function OrdersRealtimeProvider({ children }: { children: ReactNode }) {
   );
 
   const status: RealtimeStatus = online ? channel : 'offline';
-  const value = useMemo(() => ({ status, connection }), [status, connection]);
+  const visible = status === 'connected' ? screens : NO_SCREENS;
+  const value = useMemo(
+    () => ({ status, screens: visible, connection }),
+    [status, visible, connection],
+  );
   return (
     <OrdersRealtimeStateContext.Provider value={value}>
       {children}

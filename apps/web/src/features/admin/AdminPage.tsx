@@ -15,6 +15,7 @@ import { Link } from 'react-router';
 import { PageHeader } from '@/components/page-header';
 import { CATALOG_SECTIONS } from '@/features/catalog/sections';
 import { InventoryAlerts } from '@/features/inventory/InventoryAlerts';
+import { ConnectedScreensCard } from '@/features/realtime/ConnectedScreensCard';
 import { usePromotions } from '@/features/promotions/api';
 import { promotionStatus } from '@tus-antojos/shared';
 
@@ -82,6 +83,7 @@ export function AdminPage() {
         description="Gestión integral de catálogo, inventario y cuentas de usuario."
       />
       <InventoryAlerts />
+      <ConnectedScreensCard />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((section) => {
           const Icon = ICONS[section.path] ?? Croissant;

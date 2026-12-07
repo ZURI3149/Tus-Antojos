@@ -15,6 +15,7 @@ import {
   type ConnectedScreen,
   type SignalDraft,
   type SignalListener,
+  type OrderChangeListener,
   type RealtimeStatus,
 } from './realtime-state';
 
@@ -48,6 +49,7 @@ export function OrdersRealtimeProvider({
   const current = useRef<RealtimeConnection | null>(null);
   const since = useRef<{ screen: Screen; at: string } | null>(null);
   const listeners = useRef(new Set<SignalListener>());
+  const changeListeners = useRef(new Set<OrderChangeListener>());
 
   useEffect(() => {
     let active = true;
@@ -68,7 +70,11 @@ export function OrdersRealtimeProvider({
         }
       },
       onOrderChange(payload) {
-        if (active && orderChangeSchema.safeParse(payload).success) refresh();
+        if (!active) return;
+        const parsed = orderChangeSchema.safeParse(payload);
+        if (!parsed.success) return;
+        refresh();
+        for (const listener of changeListeners.current) listener(parsed.data);
       },
       onSignal(payload) {
         if (!active) return;
@@ -133,11 +139,23 @@ export function OrdersRealtimeProvider({
     return () => void listeners.current.delete(listener);
   }, []);
 
+  const listenOrderChanges = useCallback((listener: OrderChangeListener) => {
+    changeListeners.current.add(listener);
+    return () => void changeListeners.current.delete(listener);
+  }, []);
+
   const status: RealtimeStatus = online ? channel : 'offline';
   const visible = status === 'connected' ? screens : NO_SCREENS;
   const value = useMemo(
-    () => ({ status, screens: visible, connection, sendSignal, listenSignals }),
-    [status, visible, connection, sendSignal, listenSignals],
+    () => ({
+      status,
+      screens: visible,
+      connection,
+      sendSignal,
+      listenSignals,
+      listenOrderChanges,
+    }),
+    [status, visible, connection, sendSignal, listenSignals, listenOrderChanges],
   );
   return (
     <OrdersRealtimeStateContext.Provider value={value}>

@@ -1,6 +1,7 @@
 import {
   APURAR_COOLDOWN_MS,
   APURAR_HIGHLIGHT_MS,
+  type OrderChange,
   type OrderSignal,
   type OrderStatus,
 } from '@tus-antojos/shared';
@@ -15,6 +16,16 @@ export function useSignalListener(listener: (signal: OrderSignal) => void) {
     latest.current = listener;
   });
   useEffect(() => listenSignals((signal) => latest.current(signal)), [listenSignals]);
+}
+
+/** Escucha los cambios de pedido válidos mientras el componente está montado. */
+export function useOrderChangeListener(listener: (change: OrderChange) => void) {
+  const { listenOrderChanges } = useOrdersRealtime();
+  const latest = useRef(listener);
+  useEffect(() => {
+    latest.current = listener;
+  });
+  useEffect(() => listenOrderChanges((change) => latest.current(change)), [listenOrderChanges]);
 }
 
 /** Conjunto de claves que se vacía solo: cada una dura `ms` desde la última vez que se agregó. */

@@ -11,6 +11,7 @@ import type { Order } from '@tus-antojos/shared';
 import { Button } from '@/components/ui/button';
 import { formatOrderTime } from '@/features/pos/format';
 import { OrderStatusBadge } from '@/features/pos/OrderStatusBadge';
+import { CallCashierMenu } from './CallCashierMenu';
 import { formatElapsed } from './format';
 
 export interface KitchenOrderCardProps {
@@ -113,7 +114,7 @@ export function KitchenOrderCard({
       </div>
 
       {/* Botones de acción de la cocina */}
-      <div className="mt-4 pt-3 border-t border-border/60">
+      <div className="mt-4 flex flex-col gap-2 pt-3 border-t border-border/60">
         {isPending && (
           <Button
             type="button"
@@ -156,6 +157,8 @@ export function KitchenOrderCard({
             Listo · Esperando entrega en caja
           </div>
         )}
+
+        <CallCashierMenu order={order} />
       </div>
     </div>
   );

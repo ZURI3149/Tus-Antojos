@@ -4,6 +4,7 @@ import { NetworkBadge } from '@/components/network-badge';
 import { useAuth } from '@/features/auth/auth-context';
 import { useProfile } from '@/features/auth/use-profile';
 import { OrdersRealtimeProvider } from '@/features/realtime/OrdersRealtimeProvider';
+import { CashierAlerts } from '@/features/realtime/CashierAlerts';
 import { PresenceBadge } from '@/features/realtime/PresenceBadge';
 import { RealtimeBadge } from '@/features/realtime/RealtimeBadge';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,7 @@ export function AppShell() {
           : null
       }
     >
+      {screen === 'caja' && <CashierAlerts />}
       <div className="flex min-h-svh flex-col bg-background">
         {/* Franja superior en rojo: quién está conectado y salida. */}
         <div className="bg-primary text-primary-foreground">

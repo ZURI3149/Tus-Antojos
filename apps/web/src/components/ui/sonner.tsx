@@ -31,6 +31,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        closeButtonAriaLabel: 'Cerrar aviso',
         classNames: {
           toast: 'cn-toast',
         },

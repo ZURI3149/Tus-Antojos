@@ -13,7 +13,7 @@ function open(orderId: string) {
 
 describe('Admin OrderDetailPage', () => {
   it('muestra el encabezado, productos, totales, eventos y movimientos de inventario', async () => {
-    open('00000000-0000-4000-8000-0000000000o1');
+    open('00000000-0000-4000-8000-00000000a001');
 
     // Encabezado
     expect(await screen.findByRole('heading', { name: 'Pedido #1' })).toBeVisible();
@@ -46,7 +46,7 @@ describe('Admin OrderDetailPage', () => {
   });
 
   it('permite a un administrador anular un pedido pendiente indicando motivo', async () => {
-    const { user } = open('00000000-0000-4000-8000-0000000000o2');
+    const { user } = open('00000000-0000-4000-8000-00000000a002');
 
     expect(await screen.findByRole('heading', { name: 'Pedido #2' })).toBeVisible();
     expect(screen.getAllByText('Pendiente').length).toBeGreaterThanOrEqual(1);

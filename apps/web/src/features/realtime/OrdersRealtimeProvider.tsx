@@ -1,12 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { orderChangeSchema, presenceSchema, type AppRole, type Screen } from '@tus-antojos/shared';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  orderChangeSchema,
+  orderSignalSchema,
+  presenceSchema,
+  type AppRole,
+  type Screen,
+} from '@tus-antojos/shared';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { orderKeys } from '@/features/pos/api';
 import { useNetworkStatus } from '@/lib/offline/use-network-status';
 import { useOrdersRealtimeService, type RealtimeConnection } from './orders-realtime';
 import {
   OrdersRealtimeStateContext,
   type ConnectedScreen,
+  type SignalDraft,
+  type SignalListener,
   type RealtimeStatus,
 } from './realtime-state';
 
@@ -39,6 +47,7 @@ export function OrdersRealtimeProvider({
   const [screens, setScreens] = useState<ConnectedScreen[]>([]);
   const current = useRef<RealtimeConnection | null>(null);
   const since = useRef<{ screen: Screen; at: string } | null>(null);
+  const listeners = useRef(new Set<SignalListener>());
 
   useEffect(() => {
     let active = true;
@@ -61,7 +70,11 @@ export function OrdersRealtimeProvider({
       onOrderChange(payload) {
         if (active && orderChangeSchema.safeParse(payload).success) refresh();
       },
-      onSignal() {},
+      onSignal(payload) {
+        if (!active) return;
+        const parsed = orderSignalSchema.safeParse(payload);
+        if (parsed.success) for (const listener of listeners.current) listener(parsed.data);
+      },
       onPresence(entries) {
         if (!active) return;
         setScreens(
@@ -107,11 +120,24 @@ export function OrdersRealtimeProvider({
     [],
   );
 
+  const sendSignal = useCallback(
+    async (draft: SignalDraft) => {
+      const conn = current.current;
+      if (!conn || !screen) return false;
+      return conn.send({ ...draft, from: { name, screen } });
+    },
+    [screen, name],
+  );
+  const listenSignals = useCallback((listener: SignalListener) => {
+    listeners.current.add(listener);
+    return () => void listeners.current.delete(listener);
+  }, []);
+
   const status: RealtimeStatus = online ? channel : 'offline';
   const visible = status === 'connected' ? screens : NO_SCREENS;
   const value = useMemo(
-    () => ({ status, screens: visible, connection }),
-    [status, visible, connection],
+    () => ({ status, screens: visible, connection, sendSignal, listenSignals }),
+    [status, visible, connection, sendSignal, listenSignals],
   );
   return (
     <OrdersRealtimeStateContext.Provider value={value}>

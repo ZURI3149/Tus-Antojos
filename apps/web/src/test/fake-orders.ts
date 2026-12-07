@@ -55,7 +55,7 @@ export function seedOrders(catalog: FakeCatalog): Order[] {
 
   return [
     {
-      id: '00000000-0000-4000-8000-0000000000o1',
+      id: '00000000-0000-4000-8000-00000000a001',
       clientOrderId: '00000000-0000-4000-8000-0000000000c1',
       businessDate: today,
       orderNumber: 1,
@@ -73,7 +73,7 @@ export function seedOrders(catalog: FakeCatalog): Order[] {
       items: [item1],
     },
     {
-      id: '00000000-0000-4000-8000-0000000000o2',
+      id: '00000000-0000-4000-8000-00000000a002',
       clientOrderId: '00000000-0000-4000-8000-0000000000c2',
       businessDate: today,
       orderNumber: 2,
@@ -107,7 +107,7 @@ export function createFakeOrders(
   const events: OrderEvent[] = [
     {
       id: nextEventId++,
-      orderId: '00000000-0000-4000-8000-0000000000o1',
+      orderId: '00000000-0000-4000-8000-00000000a001',
       fromStatus: null,
       toStatus: 'pendiente',
       reason: '',
@@ -117,7 +117,7 @@ export function createFakeOrders(
     },
     {
       id: nextEventId++,
-      orderId: '00000000-0000-4000-8000-0000000000o1',
+      orderId: '00000000-0000-4000-8000-00000000a001',
       fromStatus: 'pendiente',
       toStatus: 'en_preparacion',
       reason: '',
@@ -127,7 +127,7 @@ export function createFakeOrders(
     },
     {
       id: nextEventId++,
-      orderId: '00000000-0000-4000-8000-0000000000o1',
+      orderId: '00000000-0000-4000-8000-00000000a001',
       fromStatus: 'en_preparacion',
       toStatus: 'listo',
       reason: '',
@@ -137,7 +137,7 @@ export function createFakeOrders(
     },
     {
       id: nextEventId++,
-      orderId: '00000000-0000-4000-8000-0000000000o2',
+      orderId: '00000000-0000-4000-8000-00000000a002',
       fromStatus: null,
       toStatus: 'pendiente',
       reason: '',
@@ -150,7 +150,7 @@ export function createFakeOrders(
   const movements: (OrderKardexMovement & { orderId: string })[] = [
     {
       id: 101,
-      orderId: '00000000-0000-4000-8000-0000000000o1',
+      orderId: '00000000-0000-4000-8000-00000000a001',
       ingredientId: '00000000-0000-4000-8000-0000000000i1',
       ingredientName: 'Harina especial',
       unit: 'g',

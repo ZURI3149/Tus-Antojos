@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth } from '@/test/fake-auth';
 import { renderApp } from '@/test/render-app';
+import { inMain } from '@/test/in-main';
 
 function open(path = '/admin/promociones') {
   const api = createFakeApi();
@@ -93,7 +94,7 @@ describe('PromotionsPage', () => {
 
   it('en /admin la tarjeta de promociones muestra el conteo de vigentes', async () => {
     open('/admin');
-    const promoCard = (await screen.findByText('Promociones')).closest('a')!;
+    const promoCard = (await inMain.findByText('Promociones')).closest('a')!;
     expect(promoCard).toBeVisible();
     expect(await within(promoCard).findByText('1 vigente')).toBeVisible();
   });

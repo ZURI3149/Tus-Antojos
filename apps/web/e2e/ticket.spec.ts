@@ -29,10 +29,10 @@ test.describe('ticket impreso al cobrar', () => {
   test('CE-01: venta en efectivo de 3 productos con ticket en menos de 30 s', async ({ page }) => {
     // Preparación (no cuenta para CE-01): elegir la impresora simulada en esta caja.
     await loginAs(page, 'cajero');
-    await page.getByRole('link', { name: 'Impresora' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Impresora' }).click();
     await page.getByRole('radio', { name: /Impresora simulada/ }).check();
     await page.getByRole('button', { name: 'Guardar configuración' }).click();
-    await page.getByRole('link', { name: 'Nueva venta' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Nueva venta' }).click();
     await expect(
       page.getByRole('button', { name: /Agregar Cono simple al pedido/i }),
     ).toBeVisible();
@@ -69,7 +69,7 @@ test.describe('ticket impreso al cobrar', () => {
     expect(ticket).toContain('No válido como factura');
 
     // Reimprimir desde los pedidos del día.
-    await page.getByRole('link', { name: 'Pedidos del día' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Pedidos del día' }).click();
     await page.getByRole('button', { name: `Reimprimir pedido #${createdNumber}` }).click();
     await expect.poll(() => printedTickets(page)).toHaveLength(2);
     expect((await printedTickets(page))[1]).toContain('REIMPRESIÓN');

@@ -92,7 +92,7 @@ test.describe('CSP del build de producción', () => {
     // Producto de prueba con foto: vista previa (blob:) y subida con la URL firmada (TL-07).
     const product = `${E2E_CATALOG_PREFIX}CSP ${Date.now()}`;
     await page.goto('/admin/productos');
-    await page.getByRole('link', { name: 'Nuevo producto' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Nuevo producto' }).click();
     const form = page.getByRole('form', { name: 'Datos del producto' });
     await form.getByLabel('Nombre').fill(product);
     await form.getByLabel('Categoría').selectOption({ index: 1 });
@@ -127,10 +127,10 @@ test.describe('CSP del build de producción', () => {
     // Caja: impresora simulada y venta en efectivo.
     const cashier = await cashierContext.newPage();
     await loginAs(cashier, 'cajero');
-    await cashier.getByRole('link', { name: 'Impresora' }).click();
+    await cashier.getByRole('main').getByRole('link', { name: 'Impresora' }).click();
     await cashier.getByRole('radio', { name: /Impresora simulada/ }).check();
     await cashier.getByRole('button', { name: 'Guardar configuración' }).click();
-    await cashier.getByRole('link', { name: 'Nueva venta' }).click();
+    await cashier.getByRole('main').getByRole('link', { name: 'Nueva venta' }).click();
     await cashier.getByRole('button', { name: /Agregar Cono simple al pedido/i }).click();
     await cashier
       .getByLabel('Carrito de pedido actual')

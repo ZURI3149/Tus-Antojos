@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth } from '@/test/fake-auth';
 import { renderApp } from '@/test/render-app';
+import { inMain } from '@/test/in-main';
 
 function open(path = '/admin/categorias') {
   const api = createFakeApi();
@@ -104,7 +105,7 @@ describe('CategoriesPage', () => {
 
   it('se llega desde Administración', async () => {
     const { user, router } = open('/admin');
-    await user.click(await screen.findByRole('link', { name: /Categorías/ }));
+    await user.click(await inMain.findByRole('link', { name: /Categorías/ }));
     expect(router.state.location.pathname).toBe('/admin/categorias');
     expect(await screen.findByRole('heading', { level: 1, name: 'Categorías' })).toBeVisible();
   });

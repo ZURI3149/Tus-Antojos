@@ -82,7 +82,7 @@ describe('la caja y el turno (PA-01)', () => {
     // Con red la caja lleva al turno; sin red se puede volver a vender.
     await screen.findByText('Abrir turno', { selector: '[data-slot="card-title"]' });
     setOnline(false);
-    await user.click(screen.getByRole('link', { name: 'Nueva venta' }));
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Nueva venta' }));
     expect(await screen.findByRole('heading', { name: 'Caja' })).toBeVisible();
     expect(screen.queryByText(/No tienes un turno de caja abierto/)).not.toBeInTheDocument();
   });
@@ -152,7 +152,9 @@ describe('el cobro con pago (PA-05, PA-06)', () => {
     const [toast] = await screen.findAllByText(/Pedido #\d+ registrado/);
     const label = toast!.textContent!.match(/#\d+/)![0];
 
-    await user.click(screen.getByRole('link', { name: 'Pedidos del día' }));
+    await user.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Pedidos del día' }),
+    );
     await user.click(await screen.findByRole('button', { name: `Reimprimir pedido ${label}` }));
 
     await waitFor(() => expect(readSimulatedPrints()).toHaveLength(2));

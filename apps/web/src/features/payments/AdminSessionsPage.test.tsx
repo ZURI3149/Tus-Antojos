@@ -6,6 +6,7 @@ import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth, TEST_USERS } from '@/test/fake-auth';
 import { createFakePayments } from '@/test/fake-payments';
 import { renderApp } from '@/test/render-app';
+import { inMain } from '@/test/in-main';
 
 function setup() {
   const payments = createFakePayments();
@@ -140,7 +141,7 @@ describe('SessionDetailPage', () => {
 
   it('el panel de admin enlaza a los turnos', async () => {
     renderApp('/admin', createFakeAuth({ session: 'admin' }));
-    expect(await screen.findByRole('link', { name: /Turnos de caja/ })).toHaveAttribute(
+    expect(await inMain.findByRole('link', { name: /Turnos de caja/ })).toHaveAttribute(
       'href',
       '/admin/turnos',
     );

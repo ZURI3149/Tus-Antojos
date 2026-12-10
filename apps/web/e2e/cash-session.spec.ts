@@ -133,25 +133,25 @@ test.describe('turno de caja (CE-10)', () => {
     await expect(page).toHaveURL(/\/caja\/turno$/);
 
     // Impresora simulada en esta caja.
-    await page.getByRole('link', { name: 'Impresora' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Impresora' }).click();
     await page.getByRole('radio', { name: /Impresora simulada/ }).check();
     await page.getByRole('button', { name: 'Guardar configuración' }).click();
 
     // Abrir con Bs 100.
-    await page.getByRole('link', { name: 'Turno' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Turno' }).click();
     await page.getByRole('button', { name: 'Bs 100', exact: true }).click();
     await page.getByRole('button', { name: 'Abrir turno' }).click();
     await expect(page.getByText('Turno en curso')).toBeVisible();
 
     // Ventas: dos en efectivo y una QR.
-    await page.getByRole('link', { name: 'Nueva venta' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Nueva venta' }).click();
     const cash1 = await sell(page, 'Cono simple', { cashBs: 50 });
     const cash2 = await sell(page, 'Cono de frutilla', { cashBs: 50 });
     const qr = await sell(page, 'Copa de chocolate', { qrReference: 'E2E-REF-0001' });
     expect((await printed(page)).at(-1)).toMatch(/Ref\. QR\s+E2E-REF-0001/);
 
     // Anular la segunda venta en efectivo.
-    await page.getByRole('link', { name: 'Pedidos del día' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Pedidos del día' }).click();
     await page
       .getByRole('button', { name: `Reimprimir pedido #${cash2.number}` })
       .locator('xpath=..')
@@ -163,7 +163,7 @@ test.describe('turno de caja (CE-10)', () => {
 
     // Arqueo: esperado = 100 + efectivo no anulado. Se cuentan Bs 5 menos.
     const expected = 10_000 + cash1.totalCents;
-    await page.getByRole('link', { name: 'Turno' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Turno' }).click();
     const live = page.locator('[data-slot="card"]', { hasText: 'Turno en curso' });
     await expect(live.getByText('Efectivo esperado en caja').locator('..')).toContainText(
       money(expected),

@@ -19,12 +19,13 @@ export function CartSidebar({ cart, onCheckout }: CartSidebarProps) {
   return (
     <aside
       aria-label="Carrito de pedido actual"
-      className="flex flex-col rounded-xl border bg-card shadow-xs lg:sticky lg:top-4 lg:max-h-[calc(100vh-5rem)]"
+      tabIndex={-1}
+      className="flex flex-col rounded-xl border bg-card shadow-xs md:sticky md:top-20 md:max-h-[calc(100svh-6rem)]"
     >
       {/* Cabecera del carrito */}
       <div className="flex items-center justify-between border-b px-4 py-3">
         <div className="flex items-center gap-2">
-          <ShoppingBag className="size-5 text-primary" />
+          <ShoppingBag aria-hidden className="size-5 text-primary" />
           <h2 className="font-heading text-base font-bold tracking-wide">Pedido actual</h2>
         </div>
         {hasItems && (
@@ -181,14 +182,14 @@ export function CartSidebar({ cart, onCheckout }: CartSidebarProps) {
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={clearCart}
             disabled={!hasItems}
             aria-label="Vaciar carrito"
-            className="min-h-[48px] px-3 font-heading text-xs"
+            className="min-h-12 px-3 font-heading text-xs"
           >
             <Trash2 className="size-4" />
             Vaciar
@@ -199,7 +200,7 @@ export function CartSidebar({ cart, onCheckout }: CartSidebarProps) {
             variant="default"
             onClick={onCheckout}
             disabled={!hasItems}
-            className="flex-1 min-h-[48px] font-heading text-sm font-bold tracking-wide uppercase shadow-sm"
+            className="min-h-12 grow basis-40 font-heading text-sm font-bold tracking-wide uppercase shadow-sm"
           >
             <CreditCard className="size-4 mr-1.5" />
             Cobrar {formatMoney(pricedCart.totalCents)}

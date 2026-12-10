@@ -8,6 +8,7 @@ import { useOpenSession } from '@/features/payments/api';
 import { useNetworkStatus } from '@/lib/offline/use-network-status';
 import { CartSidebar } from './CartSidebar';
 import { CheckoutDialog, type CheckoutResult } from './CheckoutDialog';
+import { MobileCartBar } from './MobileCartBar';
 import { PosNav } from './PosNav';
 import { ProductGrid } from './ProductGrid';
 import { useCart } from './use-cart';
@@ -53,7 +54,7 @@ export function PosPage() {
   if (needsSession && cart.items.length === 0) return <Navigate to="/caja/turno" replace />;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-6 max-md:pb-20">
       <div className="flex flex-col gap-4">
         <PageHeader
           eyebrow="Punto de venta"
@@ -87,9 +88,12 @@ export function PosPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Catálogo y selector de productos (7 cols en desktop) */}
-        <div className="lg:col-span-7 xl:col-span-8">
+      {/*
+        Celular: catálogo y, debajo, el carrito (con la barra inferior para llegar a él).
+        Desde tablet: catálogo a la izquierda y carrito fijo a la derecha.
+      */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_19rem] lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="min-w-0">
           {catalog.source === 'none' ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-12 text-center text-muted-foreground">
               <CloudOff aria-hidden className="size-8 opacity-50" />
@@ -112,11 +116,16 @@ export function PosPage() {
           )}
         </div>
 
-        {/* Panel lateral del carrito (5 cols en desktop) */}
-        <div className="lg:col-span-5 xl:col-span-4">
+        <div id="pedido-actual" className="scroll-mt-20">
           <CartSidebar cart={cart} onCheckout={() => setCheckoutOpen(true)} />
         </div>
       </div>
+
+      <MobileCartBar
+        items={cart.totalItems}
+        totalCents={cart.pricedCart.totalCents}
+        targetId="pedido-actual"
+      />
 
       {/* Diálogo nativo modal de cobro */}
       <CheckoutDialog

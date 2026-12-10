@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 /**
- * Encabezado de pantalla: antetítulo en rojo, título en mayúsculas espaciadas,
- * un filete rojo corto y, a la derecha, las acciones principales.
+ * Encabezado de pantalla: antetítulo en naranja, título en mayúsculas espaciadas,
+ * un filete naranja corto y, a la derecha, las acciones principales.
  * El antetítulo queda fuera del <h1> para no cambiar su nombre accesible.
  */
 export function PageHeader({

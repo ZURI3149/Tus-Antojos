@@ -341,7 +341,7 @@ export function PurchaseForm() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button type="button" variant="outline" asChild disabled={isSubmitting}>
               <Link to="/admin/compras">Cancelar</Link>
             </Button>

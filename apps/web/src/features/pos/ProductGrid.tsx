@@ -80,7 +80,7 @@ export function ProductGrid({
         <div
           role="tablist"
           aria-label="Categorías de productos"
-          className="flex flex-wrap gap-2 pb-1"
+          className="relative -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         >
           <Button
             type="button"
@@ -88,7 +88,7 @@ export function ProductGrid({
             aria-selected={selectedCategory === null}
             variant={selectedCategory === null ? 'default' : 'outline'}
             onClick={() => setSelectedCategory(null)}
-            className="min-h-[44px] px-4 font-heading text-xs tracking-wide uppercase"
+            className="min-h-11 shrink-0 snap-start px-4 font-heading text-xs tracking-wide uppercase"
           >
             Todos
           </Button>
@@ -100,7 +100,7 @@ export function ProductGrid({
               aria-selected={selectedCategory === cat.id}
               variant={selectedCategory === cat.id ? 'default' : 'outline'}
               onClick={() => setSelectedCategory(cat.id)}
-              className="min-h-[44px] px-4 font-heading text-xs tracking-wide uppercase"
+              className="min-h-11 shrink-0 snap-start px-4 font-heading text-xs tracking-wide uppercase"
             >
               {cat.name}
             </Button>
@@ -110,7 +110,7 @@ export function ProductGrid({
 
       {/* Grid de productos */}
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="h-32 animate-pulse rounded-xl border bg-muted/40 p-4" />
           ))}
@@ -122,7 +122,7 @@ export function ProductGrid({
           <p className="text-xs">Prueba con otra búsqueda o categoría</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-3">
           {filteredProducts.map((prod) => {
             const inCart = cartQuantities.get(prod.id) ?? 0;
             const promo = bestPromotion(prod.id, prod.priceCents, activePromos);
@@ -151,7 +151,7 @@ export function ProductGrid({
                 <div className="flex flex-col gap-1.5">
                   {/* Foto o icono provisional */}
                   {prod.imagePath ? (
-                    <div className="aspect-square w-full overflow-hidden rounded-lg bg-muted/30">
+                    <div className="aspect-[4/3] w-full sm:aspect-square overflow-hidden rounded-lg bg-muted/30">
                       <img
                         src={imageStorage.publicUrl(prod.imagePath)}
                         alt=""
@@ -160,7 +160,7 @@ export function ProductGrid({
                       />
                     </div>
                   ) : (
-                    <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-muted/20 text-muted-foreground/50">
+                    <div className="flex aspect-[4/3] w-full sm:aspect-square items-center justify-center rounded-lg bg-muted/20 text-muted-foreground/50">
                       <ShoppingBag className="size-8" />
                     </div>
                   )}

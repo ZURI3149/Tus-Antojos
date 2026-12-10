@@ -64,7 +64,7 @@ export function AdminSessionsPage() {
           tabIndex={0}
           role="region"
           aria-label="Turnos"
-          className="overflow-x-auto rounded-md border bg-card shadow-xs"
+          className="relative overflow-x-auto rounded-md border bg-card shadow-xs"
         >
           <table className="w-full text-sm">
             <thead className="border-b bg-secondary text-left font-heading text-xs tracking-wider uppercase">

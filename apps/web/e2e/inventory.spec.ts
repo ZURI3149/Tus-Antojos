@@ -12,13 +12,16 @@ test('IN-01 e IN-08: flujo completo de compras, actualización de stock, kardex 
   await expect(page.getByText('Bajo mínimo')).toBeVisible();
 
   // 2. Navegar a Compras y registrar una compra que reponga Frutillas y otro insumo
-  await page.getByRole('link', { name: 'Inventario' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Inventario' }).click();
   await expect(page).toHaveURL(/\/admin\/inventario$/);
 
-  await page.getByRole('link', { name: 'Compras' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Compras' }).click();
   await expect(page).toHaveURL(/\/admin\/compras$/);
 
-  await page.getByRole('link', { name: /Nueva compra/i }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Nueva compra/i })
+    .click();
   await expect(page).toHaveURL(/\/admin\/compras\/nueva$/);
 
   // Completar cabecera
@@ -57,7 +60,7 @@ test('IN-01 e IN-08: flujo completo de compras, actualización de stock, kardex 
   // 3. Ir a Stock e insumos: verificar que el stock de Frutillas subió y su estado es Normal.
   //    Seed: compra 2000 g − merma 500 g − pedido #2 de ejemplo 180 g = 1320 g; + 2000 g = 3320 g.
   //    (Supone una base recién creada con `pnpm db:reset`, como en el CI.)
-  await page.getByRole('link', { name: 'Stock e insumos' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Stock e insumos' }).click();
   await expect(page).toHaveURL(/\/admin\/inventario$/);
 
   const frutillasRow = page.getByRole('row', { name: /Frutillas/i });

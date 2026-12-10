@@ -34,7 +34,7 @@ export function PresenceBadge({ screen }: { screen: Screen }) {
       data-state={warn ? 'warning' : 'ok'}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-heading text-[0.7rem] font-medium tracking-wider whitespace-nowrap uppercase',
-        warn ? 'bg-amber-400 text-amber-950' : 'text-primary-foreground/80',
+        warn ? 'bg-brand-foreground text-gold' : 'text-brand-foreground/85',
       )}
     >
       <Icon aria-hidden className="size-3.5" />

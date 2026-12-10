@@ -16,7 +16,10 @@ test('admin crea un cajero que inicia sesión de inmediato, y luego lo desactiva
   await page.goto('/login');
   await login(page, SEED_USERS.admin.email);
   await expect(page).toHaveURL(/\/admin$/);
-  await page.getByRole('link', { name: /Usuarios/ }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Usuarios/ })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Nuevo usuario' }).click();

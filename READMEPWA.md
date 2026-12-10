@@ -186,7 +186,7 @@ El archivo final se genera como `manifest.webmanifest` al crear el build:
 - **`id`, `start_url`, `scope`:** `/`, por lo que toda la aplicación inicia en la raíz.
 - **`display`:** `standalone`, para abrir en su propia ventana.
 - **`orientation`:** `any`, compatible con distintas posiciones de tablet.
-- **`theme_color`:** `#ab0909` (el rojo de la marca), usado por el navegador y la ventana instalada.
+- **`theme_color`:** `#f28c28` (el naranja de la marca), usado por el navegador y la ventana instalada.
 - **`background_color`:** `#ffffff`.
 - **Categorías:** negocio, alimentación y productividad.
 

@@ -132,7 +132,7 @@ export function PurchasesPage() {
           tabIndex={0}
           role="region"
           aria-label="Listado de compras registradas"
-          className="overflow-x-auto rounded-md border bg-card"
+          className="relative overflow-x-auto rounded-md border bg-card"
         >
           <table className="w-full text-sm">
             <thead className="border-b bg-secondary text-left">

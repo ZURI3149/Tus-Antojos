@@ -21,7 +21,10 @@ test('el admin consulta los reportes, cambia el rango y exporta CSV', async ({ p
   const yesterday = boliviaDate(new Date(Date.now() - 86_400_000));
 
   await loginAs(page, 'admin');
-  await page.getByRole('link', { name: /^Reportes/ }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Reportes/ })
+    .click();
   await expect(page).toHaveURL(/\/admin\/reportes$/);
 
   // Ventas de hoy: igual que los pedidos no anulados de hoy en la base.

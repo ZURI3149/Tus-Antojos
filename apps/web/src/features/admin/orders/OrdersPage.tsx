@@ -51,7 +51,7 @@ export function OrdersPage() {
           <label htmlFor="filter-date" className="text-xs font-heading font-medium tracking-wide">
             Fecha de venta
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Input
               id="filter-date"
               type="date"
@@ -160,7 +160,7 @@ export function OrdersPage() {
             tabIndex={0}
             role="region"
             aria-label="Listado de pedidos"
-            className="overflow-x-auto rounded-md border bg-card shadow-xs"
+            className="relative overflow-x-auto rounded-md border bg-card shadow-xs"
           >
             <table className="w-full text-sm">
               <thead className="border-b bg-secondary text-left font-heading text-xs tracking-wider uppercase">

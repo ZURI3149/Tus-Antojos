@@ -40,7 +40,7 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           display: 'standalone',
           orientation: 'any',
-          theme_color: '#ab0909',
+          theme_color: '#f28c28',
           background_color: '#ffffff',
           categories: ['business', 'food', 'productivity'],
           icons: [

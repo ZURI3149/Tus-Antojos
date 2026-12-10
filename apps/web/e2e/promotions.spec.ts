@@ -11,18 +11,21 @@ test('PR-01: creación de promoción futura con vista previa y posterior desacti
   await loginAs(page, 'admin');
 
   // 1. En /admin vemos la tarjeta de Promociones con al menos 1 vigente (del seed)
-  await expect(page.getByRole('link', { name: /Promociones/i })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: /Promociones/i })).toBeVisible();
   await expect(page.getByText(/1 vigente/i)).toBeVisible();
 
   // 2. Navegar a /admin/promociones
-  await page.getByRole('link', { name: /Promociones/i }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Promociones/i })
+    .click();
   await expect(page).toHaveURL(/\/admin\/promociones$/);
 
   // Verificar promociones iniciales del seed
   await expect(page.getByText('Promo Verano 15%')).toBeVisible();
 
   // 3. Ir a Nueva promoción
-  await page.getByRole('link', { name: 'Nueva promoción' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Nueva promoción' }).click();
   await expect(page).toHaveURL(/\/admin\/promociones\/nueva$/);
 
   const promoName = `Promo E2E ${Date.now()}`;

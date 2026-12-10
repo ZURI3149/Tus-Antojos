@@ -17,7 +17,10 @@ test('CA-01: alta completa de un producto con receta y foto', async ({ page }) =
   const product = `${E2E_CATALOG_PREFIX}Torta ${id}`;
 
   await loginAs(page, 'admin');
-  await page.getByRole('link', { name: /Insumos/ }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Insumos/ })
+    .click();
 
   // Insumos: uno por peso (la receta lo usará en kg) y otro por volumen.
   for (const [name, unit] of [
@@ -48,7 +51,7 @@ test('CA-01: alta completa de un producto con receta y foto', async ({ page }) =
     .getByRole('navigation', { name: 'Catálogo' })
     .getByRole('link', { name: 'Productos' })
     .click();
-  await page.getByRole('link', { name: 'Nuevo producto' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Nuevo producto' }).click();
   const form = page.getByRole('form', { name: 'Datos del producto' });
   await form.getByLabel('Nombre').fill(product);
   await form.getByLabel('Descripción').fill('De chocolate');
@@ -89,7 +92,7 @@ test('CA-01: alta completa de un producto con receta y foto', async ({ page }) =
     .toBe(800);
 
   // En la lista: activo, con precio y miniatura.
-  await page.getByRole('link', { name: '← Productos' }).click();
+  await page.getByRole('main').getByRole('link', { name: '← Productos' }).click();
   await page.getByLabel('Buscar producto').fill(String(id));
   const row = page.getByRole('row', { name: new RegExp(product) });
   await expect(row).toContainText('Bs 25,50');

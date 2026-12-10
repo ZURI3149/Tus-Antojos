@@ -6,6 +6,7 @@ import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth } from '@/test/fake-auth';
 import { createFakeReports } from '@/test/fake-reports';
 import { renderApp } from '@/test/render-app';
+import { inMain } from '@/test/in-main';
 
 // 30/11/2026 11:00 en Bolivia.
 const NOW = new Date('2026-11-30T15:00:00Z');
@@ -215,7 +216,7 @@ describe('ReportsPage', () => {
 
   it('el panel de admin enlaza a los reportes', async () => {
     renderApp('/admin', createFakeAuth({ session: 'admin' }));
-    expect(await screen.findByRole('link', { name: /Reportes/ })).toHaveAttribute(
+    expect(await inMain.findByRole('link', { name: /Reportes/ })).toHaveAttribute(
       'href',
       '/admin/reportes',
     );

@@ -7,6 +7,7 @@ import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth, TEST_USERS } from '@/test/fake-auth';
 import { createFakePayments, type FakePayments } from '@/test/fake-payments';
 import { renderApp } from '@/test/render-app';
+import { inMain } from '@/test/in-main';
 
 afterEach(() => {
   localStorage.clear();
@@ -122,7 +123,7 @@ describe('CashSessionPage', () => {
     await screen.findByText('Turno en curso');
     expect(row(card(), 'Efectivo esperado en caja')).toHaveTextContent('Bs 100,00');
 
-    await user.click(screen.getByRole('link', { name: 'Nueva venta' }));
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Nueva venta' }));
     await user.click(await screen.findByRole('button', { name: /Agregar Cono simple al pedido/i }));
     await user.click(
       within(screen.getByLabelText('Carrito de pedido actual')).getByRole('button', {
@@ -133,7 +134,7 @@ describe('CashSessionPage', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar y Entregar' }));
     await screen.findAllByText(/registrado con éxito/);
 
-    await user.click(screen.getByRole('link', { name: 'Turno' }));
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Turno' }));
     await waitFor(() =>
       expect(row(card(), 'Efectivo esperado en caja')).toHaveTextContent('Bs 108,00'),
     );
@@ -153,7 +154,7 @@ describe('CashSessionPage', () => {
 
   it('la navegación de la caja enlaza al turno', async () => {
     open();
-    expect(await screen.findByRole('link', { name: 'Turno' })).toHaveAttribute(
+    expect(await inMain.findByRole('link', { name: 'Turno' })).toHaveAttribute(
       'href',
       '/caja/turno',
     );

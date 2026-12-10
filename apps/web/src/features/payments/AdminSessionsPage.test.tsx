@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toBoliviaDate } from '@/features/pos/format';
 import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth, TEST_USERS } from '@/test/fake-auth';
@@ -10,7 +10,8 @@ import { renderApp } from '@/test/render-app';
 function setup() {
   const payments = createFakePayments();
   const api = createFakeApi(undefined, undefined, undefined, undefined, undefined, payments);
-  // Un turno cerrado hoy por el admin con Bs 5 de faltante.
+  // Un turno cerrado hoy por el admin con Bs 5 de faltante. Se cierra "ahora": restar horas
+  // al cierre lo deja en el día anterior cuando la prueba corre poco después de medianoche.
   const closed = payments.openFor(
     TEST_USERS.cocina.id,
     5_000,
@@ -19,7 +20,7 @@ function setup() {
   );
   Object.assign(closed, {
     cashierName: 'Cajera Tarde',
-    closedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    closedAt: new Date().toISOString(),
     closedBy: TEST_USERS.admin.id,
     countedCashCents: 4_500,
     expectedCashCents: 5_000,
@@ -66,6 +67,13 @@ const rowOf = (name: string) =>
     .closest('tr')!;
 
 describe('AdminSessionsPage', () => {
+  // 00:06 en Bolivia (UTC-4): el turno se abrió el día anterior y se cerró hoy.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T04:06:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('lista los turnos abiertos y los cerrados hoy, con la diferencia y quién cerró', async () => {
     open();
     await screen.findByRole('region', { name: 'Turnos' });

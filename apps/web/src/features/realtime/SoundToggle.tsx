@@ -12,7 +12,7 @@ export function SoundToggle() {
         <button
           type="button"
           onClick={() => void unlock()}
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-sm bg-amber-400 px-2 font-heading text-[0.7rem] font-medium tracking-wider whitespace-nowrap text-amber-950 uppercase outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-sm bg-brand-foreground px-2 font-heading text-[0.7rem] font-medium tracking-wider whitespace-nowrap text-gold uppercase outline-none focus-visible:ring-2 focus-visible:ring-brand-foreground/60"
         >
           <VolumeX aria-hidden className="size-3.5" />
           Activar sonido
@@ -27,8 +27,8 @@ export function SoundToggle() {
         title={enabled ? 'Sonido activado' : 'Sonido desactivado'}
         onClick={() => setEnabled(!enabled)}
         className={cn(
-          'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-sm px-2 font-heading tracking-wider uppercase outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/70',
-          !enabled && 'text-primary-foreground/70',
+          'inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-sm px-2 font-heading tracking-wider uppercase outline-none hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-brand-foreground/60',
+          !enabled && 'text-brand-foreground/75',
         )}
       >
         <Icon aria-hidden className="size-3.5" />

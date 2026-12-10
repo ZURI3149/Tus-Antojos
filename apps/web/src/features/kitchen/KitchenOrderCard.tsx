@@ -122,7 +122,7 @@ export function KitchenOrderCard({
             size="lg"
             onClick={() => onAdvance(order.id, 'en_preparacion')}
             disabled={isPendingAction}
-            className="w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 font-heading text-sm font-bold tracking-wide uppercase shadow-sm"
+            className="w-full min-h-12 bg-blue-700 text-white hover:bg-blue-800 font-heading text-sm font-bold tracking-wide uppercase shadow-sm"
           >
             {isPendingAction ? (
               <Loader2 className="mr-2 size-4 animate-spin" />
@@ -140,7 +140,7 @@ export function KitchenOrderCard({
             size="lg"
             onClick={() => onAdvance(order.id, 'listo')}
             disabled={isPendingAction}
-            className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 font-heading text-sm font-bold tracking-wide uppercase shadow-sm"
+            className="w-full min-h-12 bg-emerald-700 text-white hover:bg-emerald-800 font-heading text-sm font-bold tracking-wide uppercase shadow-sm"
           >
             {isPendingAction ? (
               <Loader2 className="mr-2 size-4 animate-spin" />

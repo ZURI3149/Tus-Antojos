@@ -21,7 +21,7 @@ export function RealtimeBadge() {
       data-state={status}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-heading text-[0.7rem] font-medium tracking-wider uppercase',
-        status === 'connected' ? 'text-primary-foreground/80' : 'bg-amber-400 text-amber-950',
+        status === 'connected' ? 'text-brand-foreground/85' : 'bg-brand-foreground text-gold',
       )}
     >
       <Icon

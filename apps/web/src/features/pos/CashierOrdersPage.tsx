@@ -349,7 +349,7 @@ export function CashierOrdersPage() {
                       size="sm"
                       onClick={() => handleDeliver(order)}
                       disabled={advanceStatusMutation.isPending}
-                      className="min-h-[44px] flex-1 bg-emerald-600 font-heading text-xs font-bold text-white hover:bg-emerald-700 uppercase tracking-wide"
+                      className="min-h-[44px] flex-1 bg-emerald-700 font-heading text-xs font-bold text-white hover:bg-emerald-800 uppercase tracking-wide"
                     >
                       <CheckCircle2 className="size-4 mr-1.5" />
                       Marcar como entregado

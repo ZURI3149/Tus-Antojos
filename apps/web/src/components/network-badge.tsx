@@ -32,10 +32,10 @@ export function NetworkBadgeView({ online, pending }: NetworkBadgeViewProps) {
       className={cn(
         'inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-heading text-[0.7rem] font-medium tracking-wider uppercase',
         !online
-          ? 'bg-amber-400 text-amber-950'
+          ? 'bg-brand-foreground text-gold'
           : pending > 0
-            ? 'bg-white/20 text-primary-foreground'
-            : 'text-primary-foreground/80',
+            ? 'bg-black/10 text-brand-foreground'
+            : 'text-brand-foreground/85',
       )}
     >
       <Icon aria-hidden className={cn('size-3.5', online && pending > 0 && 'animate-spin')} />

@@ -215,7 +215,7 @@ function SessionOrders({ sessionId }: { sessionId: string }) {
       ) : orders.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">Este turno no tiene ventas.</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border bg-card shadow-xs">
+        <div className="relative overflow-x-auto rounded-md border bg-card shadow-xs">
           <table className="w-full text-sm">
             <thead className="border-b bg-secondary text-left font-heading text-xs tracking-wider uppercase">
               <tr>

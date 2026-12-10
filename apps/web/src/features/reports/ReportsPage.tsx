@@ -66,7 +66,11 @@ export function ReportsPage() {
       {/* Fuera de las pestañas: cambiar de pestaña no cancela la exportación (RW-07). */}
       <OrderDetailExport range={range} />
 
-      <div role="tablist" aria-label="Reportes" className="flex gap-1 border-b">
+      <div
+        role="tablist"
+        aria-label="Reportes"
+        className="relative flex gap-1 overflow-x-auto border-b [scrollbar-width:thin]"
+      >
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -77,7 +81,7 @@ export function ReportsPage() {
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}
             className={cn(
-              '-mb-px border-b-2 px-4 py-2 font-heading text-xs tracking-wider uppercase transition-colors',
+              '-mb-px shrink-0 border-b-2 px-4 py-2 font-heading whitespace-nowrap text-xs tracking-wider uppercase transition-colors',
               tab === t.id
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',

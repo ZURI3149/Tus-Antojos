@@ -164,7 +164,7 @@ export function PromotionForm({
       onSubmit={handleSubmit}
       className="flex flex-col gap-6"
     >
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
         {/* Columna izquierda: Datos de la promoción */}
         <div className="flex flex-col gap-4">
           <Field>
@@ -181,7 +181,7 @@ export function PromotionForm({
             {fieldErrors.name && <FieldError>{fieldErrors.name}</FieldError>}
           </Field>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="promo-kind">Tipo de descuento</FieldLabel>
               <select

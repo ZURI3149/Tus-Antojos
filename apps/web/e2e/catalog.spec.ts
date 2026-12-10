@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { E2E_CATALOG_PREFIX } from './global-setup';
-import { loginAs } from './support';
+import { loginAs, navLink } from './support';
 
 // CA-01: el admin crea un insumo, una categoría y un producto con receta de 2 insumos
 // y foto, lo activa, y el producto aparece activo en la lista.
@@ -17,10 +17,7 @@ test('CA-01: alta completa de un producto con receta y foto', async ({ page }) =
   const product = `${E2E_CATALOG_PREFIX}Torta ${id}`;
 
   await loginAs(page, 'admin');
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: /Insumos/ })
-    .click();
+  await navLink(page, 'Insumos').click();
 
   // Insumos: uno por peso (la receta lo usará en kg) y otro por volumen.
   for (const [name, unit] of [

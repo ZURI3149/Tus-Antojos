@@ -18,3 +18,9 @@ export const inMain = {
   findByText: (text: Matcher, options?: SelectorMatcherOptions) =>
     waitFor(() => within(screen.getByRole('main')).getByText(text, options)),
 };
+
+/** Enlace del menú lateral (`<nav aria-label="Principal">`), que es por donde se llega a cada sección. */
+export async function findNavLink(name: string | RegExp) {
+  const nav = await screen.findByRole('navigation', { name: 'Principal' });
+  return within(nav).getByRole('link', { name });
+}

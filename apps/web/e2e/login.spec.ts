@@ -12,7 +12,7 @@ for (const [role, user] of Object.entries(SEED_USERS)) {
 
     await expect(page).toHaveURL(new RegExp(`${user.home}$`));
     await expect(page.getByRole('heading', { level: 1, name: user.heading })).toBeVisible();
-    await expect(page.getByText(user.name)).toBeVisible();
+    await expect(page.locator('[data-slot="user-name"]')).toHaveText(user.name);
     await expect(page.locator('[data-slot="role-badge"]')).toHaveText(user.label);
   });
 }

@@ -6,7 +6,7 @@ import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth } from '@/test/fake-auth';
 import { createFakeReports } from '@/test/fake-reports';
 import { renderApp } from '@/test/render-app';
-import { inMain } from '@/test/in-main';
+import { findNavLink } from '@/test/in-main';
 
 // 30/11/2026 11:00 en Bolivia.
 const NOW = new Date('2026-11-30T15:00:00Z');
@@ -214,12 +214,9 @@ describe('ReportsPage', () => {
     expect(screen.getByRole('button', { name: 'Exportar CSV: Ventas por día' })).toBeDisabled();
   });
 
-  it('el panel de admin enlaza a los reportes', async () => {
+  it('el menú lateral enlaza a los reportes', async () => {
     renderApp('/admin', createFakeAuth({ session: 'admin' }));
-    expect(await inMain.findByRole('link', { name: /Reportes/ })).toHaveAttribute(
-      'href',
-      '/admin/reportes',
-    );
+    expect(await findNavLink('Reportes')).toHaveAttribute('href', '/admin/reportes');
   });
 });
 

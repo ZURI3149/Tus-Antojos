@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { serviceClient } from './orders-cleanup';
-import { loginAs } from './support';
+import { loginAs, navLink } from './support';
 
 /**
  * R9: el admin ve las ventas de hoy (las del seed y las que dejaron otras E2E), cambia
@@ -21,10 +21,7 @@ test('el admin consulta los reportes, cambia el rango y exporta CSV', async ({ p
   const yesterday = boliviaDate(new Date(Date.now() - 86_400_000));
 
   await loginAs(page, 'admin');
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: /^Reportes/ })
-    .click();
+  await navLink(page, 'Reportes').click();
   await expect(page).toHaveURL(/\/admin\/reportes$/);
 
   // Ventas de hoy: igual que los pedidos no anulados de hoy en la base.

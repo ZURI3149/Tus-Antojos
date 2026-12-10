@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAs } from './support';
+import { loginAs, navLink } from './support';
 
 test('Flujo completo de pedidos: creación en caja, preparación en cocina y auditoría en admin', async ({
   page,
@@ -7,7 +7,7 @@ test('Flujo completo de pedidos: creación en caja, preparación en cocina y aud
   // 1. Iniciar sesión como admin y revisar el acceso al historial de pedidos
   await loginAs(page, 'admin');
 
-  await page.getByRole('main').getByRole('link', { name: 'Pedidos' }).click();
+  await navLink(page, 'Pedidos').click();
   await expect(page).toHaveURL(/\/admin\/pedidos$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Historial de pedidos' })).toBeVisible();
 

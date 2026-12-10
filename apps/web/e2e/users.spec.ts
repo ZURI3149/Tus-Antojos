@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { E2E_EMAIL_PREFIX } from './global-setup';
-import { expectOnLogin, login, loginAs, SEED_USERS } from './support';
+import { expectOnLogin, login, loginAs, navLink, SEED_USERS } from './support';
 
 // PL-08: un admin crea un cajero desde /admin/usuarios y ese usuario entra de inmediato.
 // Recorre web → API NestJS → Supabase Auth → trigger de perfiles → RLS.
@@ -16,10 +16,7 @@ test('admin crea un cajero que inicia sesión de inmediato, y luego lo desactiva
   await page.goto('/login');
   await login(page, SEED_USERS.admin.email);
   await expect(page).toHaveURL(/\/admin$/);
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: /Usuarios/ })
-    .click();
+  await navLink(page, 'Usuarios').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Nuevo usuario' }).click();

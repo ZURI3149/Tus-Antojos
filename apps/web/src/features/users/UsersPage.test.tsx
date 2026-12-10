@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api-client';
 import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth, TEST_USERS } from '@/test/fake-auth';
 import { renderApp } from '@/test/render-app';
-import { inMain } from '@/test/in-main';
+import { findNavLink } from '@/test/in-main';
 
 function open(api = createFakeApi()) {
   const result = renderApp('/admin/usuarios', createFakeAuth({ session: 'admin' }), api);
@@ -176,7 +176,7 @@ describe('UsersPage', () => {
       ...renderApp('/admin', createFakeAuth({ session: 'admin' })),
       user: userEvent.setup(),
     };
-    await user.click(await inMain.findByRole('link', { name: /Usuarios/ }));
+    await user.click(await findNavLink('Usuarios'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/usuarios'));
   });
 

@@ -86,3 +86,10 @@ export async function expectRealtimeConnected(page: Page): Promise<void> {
     timeout: 15_000,
   });
 }
+
+/** Enlace del menú lateral: por ahí se llega a cada sección (el panel ya no tiene tarjetas). */
+export function navLink(page: Page, name: string) {
+  return page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name, exact: true });
+}

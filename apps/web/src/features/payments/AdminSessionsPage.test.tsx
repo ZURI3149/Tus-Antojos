@@ -6,7 +6,7 @@ import { createFakeApi } from '@/test/fake-api';
 import { createFakeAuth, TEST_USERS } from '@/test/fake-auth';
 import { createFakePayments } from '@/test/fake-payments';
 import { renderApp } from '@/test/render-app';
-import { inMain } from '@/test/in-main';
+import { findNavLink } from '@/test/in-main';
 
 function setup() {
   const payments = createFakePayments();
@@ -147,11 +147,8 @@ describe('SessionDetailPage', () => {
     expect(within(orders).getByText(/QR · BNB-4242/)).toBeVisible();
   });
 
-  it('el panel de admin enlaza a los turnos', async () => {
+  it('el menú lateral enlaza a los turnos', async () => {
     renderApp('/admin', createFakeAuth({ session: 'admin' }));
-    expect(await inMain.findByRole('link', { name: /Turnos de caja/ })).toHaveAttribute(
-      'href',
-      '/admin/turnos',
-    );
+    expect(await findNavLink('Turnos de caja')).toHaveAttribute('href', '/admin/turnos');
   });
 });

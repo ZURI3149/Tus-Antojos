@@ -57,7 +57,9 @@ export function AppShell() {
                 {screen && <RealtimeBadge />}
                 {screen && <PresenceBadge screen={screen} />}
                 {screen && <SoundToggle />}
-                <span className="hidden max-w-48 truncate sm:inline">{displayName}</span>
+                <span data-slot="user-name" className="hidden max-w-48 truncate sm:inline">
+                  {displayName}
+                </span>
                 <span
                   data-slot="role-badge"
                   className="rounded-sm bg-gold px-2 py-0.5 font-heading text-[0.7rem] font-semibold tracking-wider text-gold-foreground uppercase"

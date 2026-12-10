@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAs } from './support';
+import { loginAs, navLink } from './support';
 
 test('IN-01 e IN-08: flujo completo de compras, actualización de stock, kardex y resolución de alertas', async ({
   page,
@@ -12,7 +12,7 @@ test('IN-01 e IN-08: flujo completo de compras, actualización de stock, kardex 
   await expect(page.getByText('Bajo mínimo')).toBeVisible();
 
   // 2. Navegar a Compras y registrar una compra que reponga Frutillas y otro insumo
-  await page.getByRole('main').getByRole('link', { name: 'Inventario' }).click();
+  await navLink(page, 'Inventario').click();
   await expect(page).toHaveURL(/\/admin\/inventario$/);
 
   await page.getByRole('main').getByRole('link', { name: 'Compras' }).click();
